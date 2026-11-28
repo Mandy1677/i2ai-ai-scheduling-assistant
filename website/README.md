@@ -53,6 +53,7 @@ Free apps go to sleep when nobody uses them for a while. Open the site a few min
 - Live runs are limited to **12 per visitor** and **200 per day across all visitors** (`LIVE_RUNS_PER_VISITOR`, `LIVE_RUNS_PER_DAY` in `app.py`). After that, the site falls back to recorded runs.
 - Requests always use providers that don't store prompts. The site never enables the free-model opt-in.
 - Visitors' own emails always run **with guardrails on**, and the form asks for made-up details only.
+- Unlike the desktop app, which redacts on the clinician's own computer, this site receives visitors' input on the Streamlit server and redacts it there before sending it to the AI provider. Redaction is pattern-based and can miss unusual names or formats, so the site doesn't promise full anonymization.
 - Everything shown is synthetic. The client isn't named anywhere.
 
 ## Tests

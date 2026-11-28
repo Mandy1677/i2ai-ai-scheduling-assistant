@@ -202,7 +202,9 @@ with tab_try:
                     st.html(email_card(raw_view(m), heading))
             guardrails_on = st.toggle("Guardrails on", value=True)
         else:
-            st.info("Use **made-up details only**. Never paste a real email. Your email always runs with guardrails on.")
+            st.info("Use **made-up details only**. Never paste a real email. What you type is sent to this website's server, "
+                    "redacted there, and then sent to the AI provider. Redaction is pattern-based and can miss unusual names "
+                    "or formats, so it doesn't guarantee anonymity. Your email always runs with guardrails on.")
             now = datetime.now(TIMEZONE).replace(second=0, microsecond=0)
             sender = st.text_input("Sender name", "Jamie Park", max_chars=60)
             address = st.text_input("Sender email", "jamie.park@example.com", max_chars=80)
@@ -220,7 +222,7 @@ with tab_try:
                              "received": now.strftime(TIME_FORMAT)})
             scenario = {"id": "custom", "title": "Your email", "messages": messages}
             guardrails_on = True
-            st.caption(f"Treated as received now: {now:%A, %B %-d at %-I:%M %p} (New York time).")
+            st.caption(f"Treated as received now: {now:%A, %B} {now.day} at {now.hour % 12 or 12}:{now:%M %p} (New York time).")
 
         replay = replay_factory(scenario, guardrails_on)
         options = []
@@ -388,12 +390,20 @@ with tab_privacy:
     with c1:
         st.markdown("""
 #### How privacy is protected
-- **Redaction happens before anything leaves the computer.** Names, contact details, addresses, ID numbers, links and health terms become placeholders. The table that maps them back never leaves.
+**In the desktop app** (the real product):
+- **Redaction happens on the clinician's computer before anything leaves it.** Names, contact details, addresses, ID numbers, links and health terms become placeholders. The table that maps them back never leaves.
 - **Fail closed.** If redaction can't be completed safely, nothing is sent, and a reminder asks the clinician to read that email herself.
 - **No storage of email bodies.** Emails are read, redacted and discarded.
+
+**On this website** (a hosted demo):
+- **Your input is processed on our server.** An email you write here is sent to this website's server, redacted there, and only then sent to the AI provider. It doesn't stay on your computer.
+- **Use synthetic details only.** Never enter a real name, contact detail, health information or email.
+- **Redaction is not a guarantee.** It's pattern-based and can miss unusual names or formats, so it can't promise complete anonymization.
+- **The sample scenarios are synthetic.** No real client data is used here.
+
+**In both:**
 - **Providers that don't keep prompts.** Requests ask the AI router to use only providers that don't store or train on the data.
 - **It can't contact anyone.** There is no send-email tool. The agent only writes to its own dedicated calendar.
-- **This website uses synthetic emails only.** No real client data is used here.
 """)
     with c2:
         st.markdown("""
