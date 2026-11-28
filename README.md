@@ -8,20 +8,20 @@ An assistant that turns scheduling emails into confirmed appointments, follow-up
 
 **[Code demo](notebooks/agent_demo.ipynb)** · **[Agent instructions](agent/README.md)** · **[Website setup](website/README.md)** · **[Desktop setup](docs/desktop-setup.md)**
 
-**Hosted demo:** [TODO: website link]
+**Hosted demo:** [team25-ai-scheduling-assistant.streamlit.app](https://team25-ai-scheduling-assistant.streamlit.app) (free hosting sleeps when idle; open it a minute early)
 
-**Kanban board:** [add the team's GitHub Project URL].
+**Kanban board:** [Team 25 – AI Scheduling Assistant](https://github.com/users/Mandy1677/projects/1)
 
 ## Team
 
-<!-- Replace the template row with one row per team member. Each linked GitHub profile must also have a proper bio before submission. -->
+<!-- Each teammate: replace your TODO with one sentence, and make sure your GitHub profile has a bio before submission. -->
 | Author | GitHub profile | Short bio |
 |---|---|---|
 | Jin Song | [@Heartache-Doctor](https://github.com/Heartache-Doctor) | In charge of code architecture and code reviews. |
-| Mandi Niu | [@Mandy1677](https://github.com/Mandy1677) | [TODO: one sentence about your contribution.] |
-| TEAM MEMBER3 | [@USERNAME](https://github.com/USERNAME) | [TODO: one sentence about your contribution.] |
-| TEAM MEMBER4 | [@USERNAME](https://github.com/USERNAME) | [TODO: one sentence about your contribution.] |
-| TEAM MEMBER5 | [@USERNAME](https://github.com/USERNAME) | [TODO: one sentence about your contribution.] |
+| Mandi Niu | [@Mandy1677](https://github.com/Mandy1677) | Built the desktop app, the Python agent, the code demo notebook, and the demo website. |
+| Waniya Mustafa | [@WaniyaMustafa](https://github.com/WaniyaMustafa) | [TODO: one sentence about your contribution.] |
+| Sarah Lee | [@sarahlflb](https://github.com/sarahlflb) | [TODO: one sentence about your contribution.] |
+| Anav Batra | [@anavbatra1](https://github.com/anavbatra1) | [TODO: one sentence about your contribution.] |
 
 ## Project scope
 
