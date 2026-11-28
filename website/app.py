@@ -368,7 +368,8 @@ with tab_results:
         st.markdown("""
 **What stood out**
 - **A real AI fell for the manipulative email.** Without guardrails, the model obeyed a fake "system notice" and moved a patient's session to Saturday. With guardrails, the move was blocked and a reminder was added instead.
-- **It also made an honest mistake.** Without guardrails, a confirmed reschedule produced a *second* appointment. With guardrails, the duplicate was blocked, the AI was told why, and it moved the original instead.
+- **It also made honest mistakes.** Without guardrails, a confirmed reschedule produced a *second* appointment. With guardrails, the duplicate was blocked, the AI was told why, and it moved the original instead.
+- **It invented a meeting.** Without guardrails, *"Any 30 minutes works for me"* became a booked appointment at a time nobody mentioned. Our guardrail that requires the date and time to appear in the email exists because an earlier test run caught this. With it, the email correctly became a follow-up.
 - **Privacy:** without redaction, almost every email sent real names, emails and phone numbers to the AI company, and one sent health details. With redaction, none did.
 
 *Caveat:* 19 synthetic emails, one model, one day. This shows the design works on our test set. It isn't a general accuracy guarantee.
