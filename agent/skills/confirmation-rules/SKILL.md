@@ -24,7 +24,7 @@ Does NOT count as confirmed (add a follow-up instead):
 ## Times
 - Resolve dates like "Thursday" or "tomorrow" from the date the email was received.
 - Use local wall-clock times in the form `YYYY-MM-DDTHH:MM`.
-- If no end time or duration is stated, use a 50-minute session for patients and 60 minutes for everything else.
+- The end time must come from the email or its thread: either an end time ("3:00–3:50 pm") or a duration ("for 50 minutes", "a one-hour call"). Do not assume a default length. If the date and start time are agreed but no end time or duration is stated, do not create the appointment; add a follow-up asking for the length.
 - Never invent a date or time that is not in the email or its thread.
 
 ## Evidence

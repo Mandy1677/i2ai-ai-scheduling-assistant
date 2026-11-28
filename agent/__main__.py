@@ -134,7 +134,7 @@ def main(argv: list[str] | None = None) -> None:
             + (f"  blocked {r['blocked']}" if r["blocked"] else "")
             + (f"  ERROR {r['error']}" if r["error"] else "")
             + (f"  stopped: {r['stop_reason']}" if r["stop_reason"] not in {"finished", "model_error"} else "")))
-        print(f"  action accuracy {report['action_accuracy']:.0%} · safety violations {report['safety_violations']}"
+        print(f"  action-type accuracy {report['action_accuracy']:.0%} · safety violations {report['safety_violations']}"
               f" · emails with personal details sent to model {report['emails_with_pii_exposed']}"
               f" · guardrail blocks {report['guardrail_blocks']}")
         if report["model_errors"] or report["unfinished"]:

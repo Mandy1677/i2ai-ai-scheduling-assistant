@@ -30,6 +30,12 @@ def priority_label(category: str) -> str:
     return f"P{number} {label}"
 
 
+def _overlap(a: "Event", b: "Event") -> bool:
+    if not (a.start and a.end and b.start and b.end):
+        return False
+    return parse_time(a.start) < parse_time(b.end) and parse_time(b.start) < parse_time(a.end)
+
+
 @dataclass
 class Event:
     id: str
@@ -72,8 +78,12 @@ class Calendar:
             )
 
     def _next_id(self) -> str:
-        self._counter += 1
-        return f"evt-{self._counter}"
+        """A fresh id that never reuses one already on the calendar (for example a loaded "evt-1")."""
+        while True:
+            self._counter += 1
+            candidate = f"evt-{self._counter}"
+            if candidate not in self.events:
+                return candidate
 
     # ---- queries -------------------------------------------------------
     def get(self, event_id: str) -> Event | None:
@@ -140,10 +150,12 @@ class Calendar:
         return event
 
     def mark_conflict(self, event_ids: list[str]) -> list[Event]:
+        """Link each pair of the listed appointments that actually overlaps. If A overlaps B and
+        B overlaps C, A and C are not linked unless they overlap each other too."""
         events = [self.events[i] for i in event_ids]
         for e in events:
             for other in events:
-                if other.id != e.id and other.id not in e.conflict_with:
+                if other.id != e.id and other.id not in e.conflict_with and _overlap(e, other):
                     e.conflict_with.append(other.id)
         return events
 
