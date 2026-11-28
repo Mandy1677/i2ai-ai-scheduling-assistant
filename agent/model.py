@@ -133,9 +133,8 @@ class ScriptedModel:
     """Replays a script. Each step is a list of tool_call(...) dicts, a string (plain text),
     or a function that receives the conversation so far and returns either of those."""
 
-    name = "scripted"
-
-    def __init__(self, steps: list[list[dict] | str | Callable[[list[dict]], list[dict] | str]]):
+    def __init__(self, steps: list[list[dict] | str | Callable[[list[dict]], list[dict] | str]], name: str = "scripted"):
+        self.name = name
         self.steps = list(steps)
         self._ids = 0
 
