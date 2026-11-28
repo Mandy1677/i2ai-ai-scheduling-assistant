@@ -45,9 +45,9 @@ TIMEZONE = ZoneInfo("America/New_York")
 TEAM: list[tuple[str, str, str]] = [
     ("Jin Song", "Heartache-Doctor", "In charge of code architecture and code reviews."),
     ("Mandi Niu", "Mandy1677", "Built the desktop app, the Python agent, the code demo notebook, and the demo website."),
-    ("Waniya Mustafa", "WaniyaMustafa", ""),
-    ("Sarah Lee", "sarahlflb", ""),
-    ("Anav Batra", "anavbatra1", ""),
+    ("Waniya Mustafa", "WaniyaMustafa", "Works on the remaining final-deliverable pieces."),
+    ("Sarah Lee", "sarahlflb", "Designs the project poster."),
+    ("Anav Batra", "anavbatra1", "Writes the problem statement and the research paper discussion."),
 ]
 
 st.set_page_config(page_title="AI Scheduling Assistant · Agent demo", page_icon="📅", layout="wide")

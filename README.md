@@ -14,14 +14,14 @@ An assistant that turns scheduling emails into confirmed appointments, follow-up
 
 ## Team
 
-<!-- Each teammate: replace your TODO with one sentence, and make sure your GitHub profile has a bio before submission. -->
+<!-- Each teammate: make sure your GitHub profile has a bio before submission. -->
 | Author | GitHub profile | Short bio |
 |---|---|---|
 | Jin Song | [@Heartache-Doctor](https://github.com/Heartache-Doctor) | In charge of code architecture and code reviews. |
 | Mandi Niu | [@Mandy1677](https://github.com/Mandy1677) | Built the desktop app, the Python agent, the code demo notebook, and the demo website. |
-| Waniya Mustafa | [@WaniyaMustafa](https://github.com/WaniyaMustafa) | [TODO: one sentence about your contribution.] |
-| Sarah Lee | [@sarahlflb](https://github.com/sarahlflb) | [TODO: one sentence about your contribution.] |
-| Anav Batra | [@anavbatra1](https://github.com/anavbatra1) | [TODO: one sentence about your contribution.] |
+| Waniya Mustafa | [@WaniyaMustafa](https://github.com/WaniyaMustafa) | Works on the remaining final-deliverable pieces. |
+| Sarah Lee | [@sarahlflb](https://github.com/sarahlflb) | Designs the project poster. |
+| Anav Batra | [@anavbatra1](https://github.com/anavbatra1) | Writes the problem statement and the research paper discussion. |
 
 ## Project scope
 
