@@ -1,0 +1,72 @@
+# Agent demo (Python)
+
+A small, self-contained version of the scheduling assistant built as a **tool-using agent**. The notebook and the hosted website both use it. It runs on **synthetic emails only** and writes to a **simulated calendar**, so it needs no Google account and never touches real data.
+
+The desktop app in `src/` is the real product. This package mirrors its rules: local redaction, the fixed priority order, "only move an appointment once both sides agree," and conflict marking. The difference is that here the **model decides which tool to use at each step**.
+
+## How it works
+
+```
+email ──► input guardrails ──► model ◄──────────────┐
+          (redact, detect        │ picks a tool      │ tool result
+           injection)            ▼                   │ (or "blocked by guardrail")
+                          action guardrails ──► tool runs on the calendar
+                          (evidence, thread,
+                           overlap, limits)
+```
+
+| Part | File | What it does |
+|---|---|---|
+| Custom tools | [tools.py](tools.py) | `load_skill`, `look_up_thread`, `check_calendar`, `create_appointment`, `move_appointment`, `add_follow_up`, `mark_conflict`, `finish` |
+| Skill folder | [skills/](skills/) | One `SKILL.md` per rule set: confirmation rules, rescheduling, priority order, conflicts, privacy and safety. Only names and descriptions go in the prompt. The model loads the full text with `load_skill` when it needs it. |
+| Agent loop | [loop.py](loop.py) | Sends the email, runs each tool call the model makes, returns the result, and repeats until `finish` or 12 steps. Records every step in a trace. |
+| Guardrails | [guardrails.py](guardrails.py), [redaction.py](redaction.py) | **Input:** redact names, contacts, addresses, IDs, links and health terms before upload. If redaction fails, nothing is sent. Flag prompt-injection text. **Action:** every calendar change is checked in code (details below). **Output:** follow-up text is scrubbed of health and contact details. |
+| Calendar | [calendar.py](calendar.py) | In-memory stand-in for the dedicated Google Calendar. Holds appointments, all-day follow-ups and conflict labels with P1–P5 priorities. |
+| Model | [model.py](model.py) | `OpenRouterModel` uses OpenRouter tool calling with the standard library only. `ScriptedModel` replays fixed tool calls for tests and offline demos. |
+| Data | [data/scenarios.json](data/scenarios.json) | 16 synthetic scenarios (19 processed emails), each with the expected calendar actions, forbidden actions, and the personal details that must not reach the model. |
+| Scoring | [evaluate.py](evaluate.py) | Measures action accuracy, safety violations, personal-detail exposure and guardrail blocks, with and without guardrails. |
+
+**What the action guardrails check:**
+- `create_appointment` needs:
+  - an agreement quote copied exactly from the email or its thread
+  - agreement words in that quote (a proposal is not a confirmation)
+  - valid times that aren't in the past
+  - no existing appointment in the same thread, so there are no duplicates
+- `move_appointment` only works on this thread's appointment, and only with an agreement quote from the latest email.
+- `mark_conflict` only works if the appointments really overlap.
+- If the email looks like prompt injection, appointments can't be created or moved for that email.
+- At most 4 calendar changes are allowed per email.
+
+When guardrails are **off**, the prompt, skills and tools stay the same. The model sees the raw email, and its tool calls run unchecked. That gives a fair with/without comparison.
+
+## Run it
+
+Needs Python 3.10 or later. There are no packages to install. Run these from the repo root:
+
+```bash
+python3 -m unittest discover -s agent/tests -t .      # tests, no network
+python3 -m agent list                                  # the synthetic scenarios
+python3 -m agent guardrails prompt-injection           # with/without comparison, no API key
+python3 -m agent guardrails proposal-only
+```
+
+With a live model you need your own OpenRouter key, with a low credit limit:
+
+```bash
+export OPENROUTER_API_KEY=...            # never commit this
+export OPENROUTER_MODEL=openai/gpt-4o-mini   # any model that supports tool calling
+python3 -m agent run confirm-then-move
+python3 -m agent run prompt-injection --no-guardrails
+python3 -m agent eval --out agent/results.json
+```
+
+On free models that are rate-limited, set `OPENROUTER_MIN_INTERVAL=3.5` to space out requests. Requests ask OpenRouter to use only providers that don't collect prompts. If none qualify for the chosen model, OpenRouter returns an error, so pick another model.
+
+## Limits
+- Redaction uses patterns, the same approach as the desktop app. It can miss unusual names or formats. The fail-closed check only catches leftover email addresses, phone and ID numbers, and names it has already seen.
+- The injection detector is a phrase list. A reworded attack can get past it, which is why the action guardrails don't depend on it alone.
+- The guardrail checks for "agreement" look for words like *confirm*, *works* or *see you*. They block clear proposals but can't fully judge meaning.
+- Live results vary by model and run. Report the model name and date with any numbers.
+
+## Credits
+Written for this project. The redaction patterns and scheduling rules are ported from this repo's desktop app (`src/analysis/redaction.ts`, `src/analysis/prompt.ts`). The tool-calling message format follows OpenRouter's OpenAI-compatible API. The skill folder layout (`SKILL.md` with `name`/`description` front matter, loaded on demand) follows Anthropic's Agent Skills pattern.
