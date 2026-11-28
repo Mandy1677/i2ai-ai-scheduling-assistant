@@ -50,8 +50,12 @@ src/calendar/   Dedicated calendar: appointments, follow-ups, reschedules, confl
 src/sync/       Sync runs, the 5-minute schedule, retries, main-window warnings
 src/storage/    Local SQLite database and encrypted secrets
 src/shared/     Types shared by the main process and the windows
+agent/          Python tool-using agent for the demos: tools, skill folder, guardrails, synthetic data
+notebooks/      Code demo notebook (agent_demo.ipynb)
 docs/           Requirements, architecture, design, decisions, plan, task tracker
 ```
+
+The demo agent and notebook use synthetic emails only. See [agent/README.md](agent/README.md) for how to run them.
 
 ## Getting started
 

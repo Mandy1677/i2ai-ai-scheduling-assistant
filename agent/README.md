@@ -40,6 +40,34 @@ email ──► input guardrails ──► model ◄─────────�
 
 When guardrails are **off**, the prompt, skills and tools stay the same. The model sees the raw email, and its tool calls run unchecked. That gives a fair with/without comparison.
 
+## The demo notebook
+
+[notebooks/agent_demo.ipynb](../notebooks/agent_demo.ipynb) walks through the agent for the code demo:
+1. the problem
+2. redaction
+3. the skill folder
+4. the tools
+5. a live agent run
+6. guardrails with vs. without
+7. an optional live attack
+8. evaluation results and a chart
+9. what we learned
+
+Start it from the repo root. Use the conda Python's Jupyter, which already has matplotlib:
+
+```bash
+export OPENROUTER_API_KEY=...     # optional; without it the notebook replays a recorded live run
+jupyter notebook notebooks/agent_demo.ipynb
+```
+
+Then choose *Run → Run All*. Every cell works offline: the live cells fall back to a labelled replay, in which the tools and guardrails still run for real. To fill section 8, save evaluation results first:
+
+```bash
+python3 -m agent eval --out agent/results/gpt-4o-mini.json
+```
+
+Use a paid model such as `gpt-4o-mini` for this, about a cent per run. A full eval needs about 80 requests per mode, more than a free model's 50-per-day limit. **In Colab:** open the notebook from GitHub and add the key as a Colab secret named `OPENROUTER_API_KEY`. The first cell downloads the repo's `main` branch, so this works once the agent package is merged.
+
 ## Run it
 
 Needs Python 3.10 or later. There are no packages to install. Run these from the repo root:
