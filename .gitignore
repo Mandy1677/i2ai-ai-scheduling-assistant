@@ -8,3 +8,5 @@ out/
 .DS_Store
 __pycache__/
 *.pyc
+.streamlit/secrets.toml
+.claude/launch.json

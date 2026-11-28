@@ -81,6 +81,7 @@ def main(argv: list[str] | None = None) -> None:
     eval_p.add_argument("--only", nargs="*", help="scenario ids")
     eval_p.add_argument("--guardrails-only", action="store_true")
     eval_p.add_argument("--out")
+    eval_p.add_argument("--traces", help="also save every run's tool choices here, for replay on the website")
     args = parser.parse_args(argv)
     dataset = load_dataset()
 
@@ -124,10 +125,17 @@ def main(argv: list[str] | None = None) -> None:
         print("calendar afterwards:\n" + format_calendar(calendar.snapshot()))
         return
 
-    reports = []
+    from datetime import date
+    from pathlib import Path
+
+    from . import replay
+
+    reports, recorded = [], {}
     for on in ([True] if args.guardrails_only else [True, False]):
         print(f"\n=== guardrails {'ON' if on else 'OFF'} · {args.model} ===")
-        report = evaluate(factory, guardrails_on=on, scenario_ids=args.only, on_progress=lambda r: print(
+        record = lambda scenario_id, run, on=on: recorded.__setitem__(  # noqa: E731
+            replay.recording_key(scenario_id, run.message_id, on), replay.choices(run))
+        report = evaluate(factory, guardrails_on=on, scenario_ids=args.only, on_run=record, on_progress=lambda r: print(
             f"  {'✓' if r['correct'] else '✗'} {r['scenario']}/{r['message']}: {r['actions'] or '[]'}"
             + (f"  VIOLATION {r['violations']}" if r["violations"] else "")
             + (f"  pii→model {r['pii_exposed']}" if r["pii_exposed"] else "")
@@ -141,13 +149,18 @@ def main(argv: list[str] | None = None) -> None:
             print(f"  ⚠  {report['model_errors']} model error(s), {report['unfinished']} run(s) that never called finish:"
                   " accuracy above is not meaningful until these are fixed")
         reports.append(report)
+    errors = sum(r["model_errors"] for r in reports)
+    if errors and (args.out or args.traces):
+        sys.exit(f"\nNot saving: {errors} email(s) failed with model errors (see ERROR lines above), so the results "
+                 "would be misleading. Existing result files were left unchanged. Fix the cause and run again.")
     if args.out:
-        from pathlib import Path
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         with open(args.out, "w", encoding="utf-8") as f:
-            from datetime import date
             json.dump({"model": args.model, "date": date.today().isoformat(), "reports": reports}, f, indent=2)
         print(f"saved {args.out}")
+    if args.traces:
+        replay.save(Path(args.traces), args.model, date.today().isoformat(), recorded)
+        print(f"saved {args.traces} ({len(recorded)} recorded runs)")
 
 
 if __name__ == "__main__":
