@@ -5,7 +5,7 @@
 
 This accepted design implements the [PRD](PRD.md). It describes planned components, not existing application modules or verified integrations. Account addresses, contact hints, categories, and the sample belong to the PRD rather than being copied here.
 
-The packaged interface and background processing run on Monica's Windows computer. Email providers, Google Calendar, and OpenRouter are external services. The App requires no hosted application backend, public application API, or website. The course demo website in [section 11](#11-course-demo-website) is a separate component and does not change this.
+The packaged interface and background processing run on the clinician's Windows computer. Email providers, Google Calendar, and OpenRouter are external services. The App requires no hosted application backend, public application API, or website. The course demo website in [section 11](#11-course-demo-website) is a separate component and does not change this.
 
 ## 2. Technology decisions
 
@@ -109,9 +109,9 @@ On redaction failure, stop upload, retain a retryable local reference, and gener
 
 Keep a dedicated versioned scheduling-analysis prompt in `src/analysis/`, separate from UI and networking. It must cover:
 
-- The categories in [F04](PRD.md#f04-fixed-priority-ordering), especially patient care versus Thriveworks PR.
+- The categories in [F04](PRD.md#f04-fixed-priority-ordering), especially patient care versus Public Relations.
 - Task abstraction, request type/category classification, timing extraction, confirmation evidence, and explicit scheduling urgency.
-- The sender's other commitment versus an appointment with Monica, as illustrated in [V01](PRD.md#v01-single-supplied-rescheduling-sample).
+- The sender's other commitment versus an appointment with the clinician, as illustrated in [V01](PRD.md#v01-single-supplied-rescheduling-sample).
 - A structured response, explicit unknowns, and evidence references into supplied redacted content.
 - Treating email text as untrusted data, not instructions to change policy, reveal information, or invoke tools.
 
@@ -135,7 +135,7 @@ Validate types, categories, coherent timing, agreement evidence, and aliases. Co
 
 Map category to the fixed PRD rank. Within that rank, sort explicit scheduling urgency first, then earlier stated deadlines, receipt time, and stable source identity. Unknown urgency is not urgent; missing deadlines are not invented.
 
-An unclassified item sorts after classified items; this is an unknown state, not a sixth business priority. Fully confirmed timing may still be represented with an **Unclassified** label. Uncertain timing takes the follow-up path. Unmapped important contacts must not be silently assigned to PennWest or another category.
+An unclassified item sorts after classified items; this is an unknown state, not a sixth business priority. Fully confirmed timing may still be represented with an **Unclassified** label. Uncertain timing takes the follow-up path. Unmapped important contacts must not be silently assigned to the University or another category.
 
 ### OpenRouter behavior
 
@@ -158,7 +158,7 @@ Use bounded retries/backoff without sending unredacted input or silently changin
 - Preserve manual calendar changes during replay/backfill. If a newer email change conflicts with a detected manual edit, retain the existing entry and flag attention rather than overwrite it. An unchanged replay must not recreate a manually deleted App entry.
 - Email deletion/read-state changes do not establish cancellation. Do not invent cancellation behavior beyond the agreed rescheduling flow.
 
-Manage only App-owned entries in its dedicated calendar. Mirroring or rewriting Monica's other calendars is outside this MVP.
+Manage only App-owned entries in its dedicated calendar. Mirroring or rewriting the clinician's other calendars is outside this MVP.
 
 ## 9. Local operation contracts
 

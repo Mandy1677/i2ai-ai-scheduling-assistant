@@ -59,9 +59,9 @@ The original source attachments are not required to understand this record. No p
 
 **Status:** Accepted.
 
-**Decision:** Consolidate into one dedicated calendar under Monica's Google account, as specified in [F05](PRD.md#f05-dedicated-calendar-and-confirmed-appointments).
+**Decision:** Consolidate into one dedicated calendar under the clinician's Google account, as specified in [F05](PRD.md#f05-dedicated-calendar-and-confirmed-appointments).
 
-**Rationale:** Give Monica a single result view and keep App-managed entries distinguishable from other calendars.
+**Rationale:** Give the clinician a single result view and keep App-managed entries distinguishable from other calendars.
 
 **Alternatives considered:** Writing into an existing calendar, separate calendars per mailbox, or implementing another calendar UI.
 
@@ -73,7 +73,7 @@ The original source attachments are not required to understand this record. No p
 
 **Decision:** Apply [F06](PRD.md#f06-follow-up-and-rescheduling): unresolved requests become non-blocking all-day follow-ups, carry forward without duplicates, and preserve original appointments during unconfirmed rescheduling.
 
-**Rationale:** Monica should notice pending action from Google Calendar without rereading every inbox, while a request without agreement must not become a confirmed appointment.
+**Rationale:** The clinician should notice pending action from Google Calendar without rereading every inbox, while a request without agreement must not become a confirmed appointment.
 
 **Alternatives considered:** Omitting unresolved messages, inventing a timed appointment, a separate daily approval table, or adding email negotiation.
 

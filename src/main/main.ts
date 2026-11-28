@@ -9,6 +9,7 @@ import type {
   OpenCalendarResult,
   SaveResult,
 } from '../shared/contracts';
+import { CONTACTS_FILE, loadContactDirectory, setContactDirectory } from '../analysis/contacts';
 import type { OpenRouterConfig } from '../analysis/openrouter';
 import { createAnalysisHandler } from '../analysis/pipeline';
 import { applyToCalendar } from '../calendar/apply';
@@ -52,6 +53,12 @@ const SECURE_STORAGE_FAILURE: AppFailure = {
   id: 'secure-storage-unavailable',
   message: 'Secure storage is unavailable on this computer.',
   action: 'Keys and passwords cannot be saved until Windows protected storage is available.',
+};
+
+const CONTACTS_FAILURE: AppFailure = {
+  id: 'contacts-file-invalid',
+  message: `${CONTACTS_FILE} in the App data folder could not be read, so email is not being processed.`,
+  action: `Fix ${CONTACTS_FILE} using contacts.example.json as a guide, or remove it, then exit and start the App again.`,
 };
 
 const SYNC_FAILURE: AppFailure = {
@@ -112,6 +119,14 @@ function start(): void {
 
   // Operational failures from connections, keyed by failure ID, until resolved.
   const operationalFailures = new Map<string, AppFailure>();
+
+  // The clinician's names and known contacts stay out of the repo; redaction reads them from here.
+  try {
+    setContactDirectory(loadContactDirectory(path.join(app.getPath('userData'), CONTACTS_FILE)));
+  } catch (error) {
+    console.error('Failed to read contacts file:', error instanceof Error ? error.message : error);
+    operationalFailures.set(CONTACTS_FAILURE.id, CONTACTS_FAILURE);
+  }
   // Failures found by the last sync run; replaced after each run.
   let syncFailures: AppFailure[] = [];
   // Possible missed mail stays visible until Settings is saved again.
@@ -162,6 +177,8 @@ function start(): void {
   const runPipeline = async (shouldStop: () => boolean): Promise<void> => {
     const range = stores?.settings.get<HistoryRange>(SettingKey.historyRange);
     if (!stores || !opened || !pipeline || !connector || !calendarConnector || !range) return;
+    // Fail closed: without a usable contacts file, redaction would miss the clinician's own names.
+    if (operationalFailures.has(CONTACTS_FAILURE.id)) return;
     const timeZone =
       stores.settings.get<CalendarConnection>(SettingKey.calendar)?.timeZone ??
       Intl.DateTimeFormat().resolvedOptions().timeZone;

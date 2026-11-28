@@ -1,0 +1,12 @@
+{
+  "clinicianAddresses": ["alex.rivera@example.com", "arivera@practice.example"],
+  "clinicianNames": ["Alex J Rivera", "Alex Rivera", "Alex", "Rivera"],
+  "contacts": [
+    { "address": "jordan@practice.example", "role": "pr-contact" },
+    { "address": "sam@foundation.example.org", "role": "foundation-contact" },
+    { "address": "friend@example.net", "role": "important-contact" }
+  ],
+  "contactNames": [{ "name": "Jordan Blake", "role": "pr-contact" }, { "name": "Jordan", "role": "pr-contact" }],
+  "practiceDomains": ["practice.example"],
+  "universityDomains": ["university.example.edu"]
+}

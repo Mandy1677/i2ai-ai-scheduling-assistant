@@ -1,9 +1,9 @@
 import type { NormalizedMessage } from '../ingestion/mail-adapter';
 import {
-  CLINICIAN_ADDRESSES,
-  CLINICIAN_NAME_PATTERN,
-  KNOWN_CONTACT_NAMES,
   ROLE_LABELS,
+  clinicianNamePattern,
+  isClinicianAddress,
+  knownContactNames,
   roleForAddress,
   type ContactRole,
 } from './contacts';
@@ -168,7 +168,7 @@ export class Redactor {
 
   private isOwner(address: string): boolean {
     const lower = address.toLowerCase();
-    return CLINICIAN_ADDRESSES.has(lower) || this.ownerAddresses.some((a) => a.toLowerCase() === lower);
+    return isClinicianAddress(lower) || this.ownerAddresses.some((a) => a.toLowerCase() === lower);
   }
 
   private senderRole(from: string | null): string | null {
@@ -210,8 +210,8 @@ export class Redactor {
       const words = candidate.split(/\s+/).filter((w) => !NOT_NAMES.has(w.toLowerCase()));
       if (words.length === 0) continue;
       const name = words.join(' ');
-      if (new RegExp(CLINICIAN_NAME_PATTERN.source, 'i').test(name)) continue;
-      if (KNOWN_CONTACT_NAMES.some(({ pattern }) => new RegExp(pattern.source, 'i').test(name))) continue;
+      if (clinicianNamePattern().test(name)) continue;
+      if (knownContactNames().some(({ pattern }) => pattern.test(name))) continue;
       this.aliasFor(name, 'PERSON');
     }
   }
@@ -247,10 +247,10 @@ export class Redactor {
     text = text.replace(LONG_NUMBER, '[NUMBER]');
     text = text.replace(STREET, '[ADDRESS]');
     text = text.replace(HEALTH_TERMS, '[HEALTH_DETAIL]');
-    for (const { pattern, role } of KNOWN_CONTACT_NAMES) {
-      text = text.replace(new RegExp(pattern.source, 'gi'), roleToken(role));
+    for (const { pattern, role } of knownContactNames()) {
+      text = text.replace(pattern, roleToken(role));
     }
-    text = text.replace(new RegExp(CLINICIAN_NAME_PATTERN.source, 'gi'), '[CLINICIAN]');
+    text = text.replace(clinicianNamePattern(), '[CLINICIAN]');
     // Longest names first so "Dana Lee" is replaced before "Dana".
     const names = [...this.aliases.entries()]
       .filter(([original]) => !original.includes('@'))

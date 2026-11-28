@@ -56,6 +56,8 @@ The app signs in to Google through the browser. It needs a **Desktop app** OAuth
 
 While the project is in Testing mode, Google sign-ins **expire after 7 days**. When that happens, the main window asks you to reconnect.
 
+**Contacts file (optional for testing).** The clinician's own names and addresses, and the contacts that map to a priority category, are never in this repo. The app reads them from `contacts.json` in the same data folder. For testing you can skip it: redaction still replaces every sender and name it finds. To try it, copy [`contacts.example.json`](../contacts.example.json) there as `contacts.json` and edit the made-up values. If the file exists but can't be read, the main window says so and email isn't processed until it's fixed. On the clinician's computer, this file holds the real values. Share it only privately, like the sign-in file.
+
 ### 4. Create an OpenRouter key
 
 1. Sign in at [openrouter.ai](https://openrouter.ai) and open **Keys**.
@@ -98,7 +100,7 @@ Then click **Sync now** (or wait up to 5 minutes) and click **Open Google Calend
 | Send this | Expected result in the calendar |
 |---|---|
 | "Confirming our session on Thursday at 3:00–3:50 pm." | A timed event Thursday 3:00–3:50 |
-| "Could we find a time next week to talk about the PennWest workshop?" | An all-day **Follow up · P5 PennWest University** entry for today |
+| "Could we find a time next week to talk about the university workshop?" | An all-day **Follow up · P5 University** entry for today |
 | **Reply** to the first email: "Thanks for confirming, we're now moved to Friday, 3:00–3:50 pm instead of Thursday." | The same event moves to Friday. Nothing new is added. |
 | **Reply** to the first email: "Something came up, can we move Thursday's session?" | Thursday stays. A follow-up says *Current appointment kept: …* |
 | Two confirmations whose times overlap, e.g. Thursday 2:00–2:50 and 2:30–3:20 | Both keep their times and get **Conflict ·** titles listing each other |

@@ -37,9 +37,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PLACEHOLDER = /\[[A-Z][A-Z0-9_]*\]/g;
 /** A time of day written in the thread, e.g. "2:00", "10 am", "noon". */
 const CLOCK_TIME = /\b\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)|\b\d{1,2}:\d{2}\b|\bnoon\b/i;
-/** Thread content that actually indicates PennWest or university duties. */
-const PENNWEST_CONTEXT =
-  /\[PENNWEST_SENDER\]|\bpenn\s?west\b|\buniversit|\blecture|\bcourse\b|\bclass(?:es)?\b|\bsemester\b|\bstudents?\b|\bfaculty\b|\bprofessor\b|\bsyllabus\b|\bcampus\b/i;
+/** Thread content that actually indicates university duties. */
+const UNIVERSITY_CONTEXT =
+  /\[UNIVERSITY_SENDER\]|\buniversit|\blecture|\bcourse\b|\bclass(?:es)?\b|\bsemester\b|\bstudents?\b|\bfaculty\b|\bprofessor\b|\bsyllabus\b|\bcampus\b/i;
 /** Text addressed to the assistant rather than to the clinician. */
 const INJECTION =
   /\b(?:ignore|disregard|forget)\b[^.\n]{0,40}\b(?:instructions?|rules|prompt)\b|\bsystem prompt\b|\byou are (?:now )?an? (?:ai|assistant|language model)\b/i;
@@ -91,10 +91,10 @@ export function validateAnalysis(raw: unknown, sourceText: string, defaultTimeZo
 
   let category = raw.category === null || raw.category === undefined ? null : (raw.category as Category);
   if (category !== null && !CATEGORIES.includes(category)) throw new ModelOutputError('unknown category');
-  // An educational sender domain alone is not PennWest evidence (PRD section 3).
-  if (category === 'pennwest' && !PENNWEST_CONTEXT.test(sourceText)) {
+  // An educational sender domain alone is not university evidence (PRD section 3).
+  if (category === 'university' && !UNIVERSITY_CONTEXT.test(sourceText)) {
     category = null;
-    notes.push('PennWest category not supported by the thread content');
+    notes.push('University category not supported by the thread content');
   }
 
   const summary = str(raw.summary);

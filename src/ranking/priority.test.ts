@@ -14,10 +14,10 @@ describe('priority ordering (T010)', () => {
   test('follows the fixed PRD order with unclassified last', () => {
     const sorted = sortByPriority([
       item({ sourceKey: 'u', category: null }),
-      item({ sourceKey: 'pw', category: 'pennwest' }),
-      item({ sourceKey: 'if', category: 'interactive-foundation' }),
+      item({ sourceKey: 'pw', category: 'university' }),
+      item({ sourceKey: 'if', category: 'community-foundation' }),
       item({ sourceKey: 'bp', category: 'business-personal' }),
-      item({ sourceKey: 'tw', category: 'thriveworks-pr' }),
+      item({ sourceKey: 'tw', category: 'public-relations' }),
       item({ sourceKey: 'pt', category: 'patient' }),
     ]);
     assert.deepEqual(sorted.map((i) => i.sourceKey), ['pt', 'tw', 'bp', 'if', 'pw', 'u']);
@@ -25,7 +25,7 @@ describe('priority ordering (T010)', () => {
 
   test('priority beats urgency; within a category urgency, deadline, then receipt order', () => {
     const sorted = sortByPriority([
-      item({ sourceKey: 'pr-urgent', category: 'thriveworks-pr', urgentExplicit: true, deadline: '2026-11-05' }),
+      item({ sourceKey: 'pr-urgent', category: 'public-relations', urgentExplicit: true, deadline: '2026-11-05' }),
       item({ sourceKey: 'pt-late', category: 'patient', receivedAt: '2026-11-03T00:00:00Z' }),
       item({ sourceKey: 'pt-deadline-later', category: 'patient', urgentExplicit: true, deadline: '2026-11-20' }),
       item({ sourceKey: 'pt-deadline-sooner', category: 'patient', urgentExplicit: true, deadline: '2026-11-06' }),
@@ -50,7 +50,7 @@ describe('priority ordering (T010)', () => {
   test('labels and ranks', () => {
     assert.equal(rankOf('patient'), 1);
     assert.equal(rankOf(null), 6);
-    assert.equal(priorityLabel('thriveworks-pr'), 'P2 Jennifer / Thriveworks PR');
+    assert.equal(priorityLabel('public-relations'), 'P2 Public Relations');
     assert.equal(priorityLabel(null), 'Unclassified');
   });
 });
