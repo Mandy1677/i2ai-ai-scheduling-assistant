@@ -2,194 +2,120 @@
 
 **Team 25**
 
-A Windows tray app for a licensed clinical social worker. It reads the scheduling emails in her inboxes and keeps one dedicated Google Calendar up to date:
+An assistant that turns scheduling emails into confirmed appointments, follow-up reminders, and visible calendar conflicts. It helps a clinical professional manage patient sessions and other commitments while retaining control over scheduling decisions.
 
-- **Confirmed appointments** become timed events at the agreed time.
-- **Unresolved requests** become all-day **Follow up** entries that move to the current day until they're resolved.
-- **Confirmed reschedules** move the original appointment. Unconfirmed ones keep it.
-- **Overlapping appointments** keep their times and are marked **Conflict** with each other's priorities.
+**Business relevance:** one calendar brings together agreed appointments and requests still needing attention, reducing the need to track them across email conversations. Time saved and adoption have not yet been measured with the client.
 
-Emails are redacted on her computer before an AI model (through OpenRouter) classifies them. Priority order is fixed: Patient → Jennifer / Thriveworks PR → Business Partners / Personal → Interactive Foundation → PennWest University. The app never sends email or invitations.
+**[Code demo](notebooks/agent_demo.ipynb)** · **[Agent instructions](agent/README.md)** · **[Website setup](website/README.md)** · **[Desktop setup](docs/desktop-setup.md)**
 
-The full requirements are in [docs/PRD.md](docs/PRD.md). Progress and test evidence are in [docs/TASKS.md](docs/TASKS.md).
+**Hosted demo:** [TODO: website link]
 
-## Current status
+**Kanban board:** [add the team's GitHub Project URL].
 
-- **Works:** Gmail accounts, the dedicated Google Calendar, AI analysis, follow-ups, rescheduling, conflict marking, and automatic sync every 5 minutes.
-- **Not yet:** Comcast (IMAP) and the UPMC account, a Windows installer, and testing on Windows. So far everything has been developed and tested on macOS.
+## Team
 
-## Success metrics
+<!-- Replace the template row with one row per team member. Each linked GitHub profile must also have a proper bio before submission. -->
+| Author | GitHub profile | Short bio |
+|---|---|---|
+| Jin Song | [@Heartache-Doctor](https://github.com/Heartache-Doctor) | In charge of code architecture and code reviews. |
+| Mandi Niu | [@Mandy1677](https://github.com/Mandy1677) | [TODO: one sentence about your contribution.] |
+| TEAM MEMBER3 | [@USERNAME](https://github.com/USERNAME) | [TODO: one sentence about your contribution.] |
+| TEAM MEMBER4 | [@USERNAME](https://github.com/USERNAME) | [TODO: one sentence about your contribution.] |
+| TEAM MEMBER5 | [@USERNAME](https://github.com/USERNAME) | [TODO: one sentence about your contribution.] |
 
-| Metric | Question it answers |
+## Project scope
+
+The project focuses on **turning scheduling emails into calendar entries**:
+
+- Book confirmed appointments with a specific agreed time and stated end time or duration.
+- Add follow-ups for unresolved requests; preserve the original appointment until a reschedule is confirmed.
+- Flag overlaps for human review and apply a fixed category priority: patients → public relations → business/personal → community foundation → university.
+
+The assistant does not send email or invitations, make clinical decisions, or automatically resolve conflicts. Full requirements are in [PRD.md](docs/PRD.md).
+
+## Project details
+
+### Architecture
+
+There are two implementations of the scheduling rules:
+
+| Component | How it works |
 |---|---|
-| Usage rate | How often does the client use the assistant? |
-| Scheduling time saved | How much less time does she spend scheduling compared with before? |
-| Meeting request detection recall | Of all real meeting requests, what percentage did the AI find? |
+| **Desktop app — `src/`** | Electron/TypeScript app connecting Gmail to a dedicated Google Calendar. It redacts emails locally, asks a model to extract scheduling information, and uses local code to validate and apply changes. SQLite stores configuration and processing records. |
+| **Python agent — `agent/`** | A model chooses tools across multiple steps, reads their results, and decides what to do next. It uses synthetic emails and an in-memory simulated calendar. |
+| **Notebook and Streamlit website** | Two interfaces sharing the Python agent, showing tool calls, skill loading, guardrail decisions, and calendar results. They run separately from the desktop app. |
 
-## Project management
+The diagram shows the **Python agent**. Its calendar brings together appointments, follow-ups, and conflicts for human review.
 
-- **Kanban board:** [link to GitHub Project]
-- **Sprint and deliverable plan:** [link to Google Doc]
-
-Work is split into four sprints, each tracked as a GitHub milestone:
-
-1. **Setup and data:** API access, synthetic test data, client preferences, privacy plan
-2. **Finding meeting requests:** Deliverable 1
-3. **Availability and recommendations:** Deliverables 2 and 3
-4. **Evaluation and demo:** success metrics, client testing, final demo
-
-## Repo structure
-
-```
-src/main/       App entry, windows, tray, and the bridge the windows can call
-src/ui/         Main window and Settings (plain HTML, CSS, and TypeScript)
-src/ingestion/  Gmail connector and Google sign-in
-src/analysis/   Local redaction, the AI prompt, OpenRouter calls, output checks
-src/ranking/    Fixed priority order
-src/calendar/   Dedicated calendar: appointments, follow-ups, reschedules, conflicts
-src/sync/       Sync runs, the 5-minute schedule, retries, main-window warnings
-src/storage/    Local SQLite database and encrypted secrets
-src/shared/     Types shared by the main process and the windows
-agent/          Python tool-using agent for the demos: tools, skill folder, guardrails, synthetic data
-notebooks/      Code demo notebook (agent_demo.ipynb)
-docs/           Requirements, architecture, design, decisions, plan, task tracker
+```mermaid
+flowchart LR
+    E["Scheduling email"] --> I["Redact and check input"]
+    I --> M["Model chooses a tool"]
+    M --> G["Check action guardrails"]
+    G -->|"Allowed"| T["Execute tool"]
+    G -->|"Reason for rejection"| M
+    T -->|"Result"| M
+    T --> C["Simulated calendar"]
+    C --> H["Human review"]
 ```
 
-The demo agent and notebook use synthetic emails only. See [agent/README.md](agent/README.md) for how to run them.
+### Model, tools, and skills
 
-## Getting started
+The Python agent calls a pretrained model through OpenRouter; the saved evaluation uses `openai/gpt-4o-mini`. For “Yes, that works,” it can look up the conversation, read confirmation rules, check the calendar, and request a booking. The model selects the tool sequence; the program checks calendar changes before execution. Processing ends at `finish` or a 12-step limit.
 
-### What you need
+We implemented **eight custom tools**, with model-readable descriptions and argument schemas in [tools.py](agent/tools.py):
 
-- **Node.js 24** and npm. Electron and TypeScript are installed by npm.
-- **The team's shared test Gmail account, `introtoaicmu@gmail.com`.** The app reads its mail and creates the dedicated calendar in it. Ask Mandy1677 for the password. It's shared privately and must never be put in this repo, an issue, or a commit. You'll also need another address of your own to send test emails from. Never use the client's accounts or real email.
-- **Your own OpenRouter API key.** See step 4.
-- **The Google sign-in file** (`google-oauth-client.json`). Mandy1677 can email it to you. See step 3.
-
-### 1. Get the code and install
-
-```bash
-git clone https://github.com/Mandy1677/i2ai-ai-scheduling-assistant.git
-cd i2ai-ai-scheduling-assistant
-npm install
-```
-
-### 2. Run the automated tests
-
-```bash
-npm test
-npm run typecheck
-```
-
-`npm test` builds the app and runs every test with Electron's built-in Node.js. The tests use fake mail, calendar, and AI services, so they need no accounts or network. There's no lint setup yet.
-
-### 3. Set up Google sign-in
-
-The app signs in to Google through the browser. It needs a **Desktop app** OAuth client from a Google Cloud project.
-
-**Using the team's project (recommended):** ask Mandy1677 to email you `google-oauth-client.json`. Save it as described in item 4 below. The shared test account is already set up as a test user. If you want to use a different Google account, ask for it to be added as a test user too.
-
-**Or create your own project:**
-
-1. In [Google Cloud Console](https://console.cloud.google.com/), create a project.
-2. Under **APIs & Services → Library**, enable the **Gmail API** and the **Google Calendar API**.
-3. Under **Google Auth Platform**:
-   - **Branding / Audience:** choose *External*, leave it in **Testing**, and add each test Google account under **Test users**.
-   - **Data Access:** add these scopes:
-     - `.../auth/gmail.readonly` (read mail only)
-     - `.../auth/calendar.app.created` (only calendars the app creates)
-     - `openid` and `email`
-   - **Clients:** create a client of type **Desktop app**, then download its JSON file.
-4. Rename the file to `google-oauth-client.json` and put it in the app's data folder:
-   - **macOS:** `~/Library/Application Support/ai-scheduling-assistant/`
-   - **Windows:** `%APPDATA%\ai-scheduling-assistant\` (not yet checked on Windows)
-
-   The folder is created the first time the app runs. If the file is missing when you click **Connect**, the main window shows the exact path where it's expected.
-
-**Never commit this file.** It's a credential. Share it privately.
-
-While the project is in Testing mode, Google sign-ins **expire after 7 days**. When that happens, the main window asks you to reconnect.
-
-### 4. Create an OpenRouter key
-
-1. Sign in at [openrouter.ai](https://openrouter.ai) and open **Keys**.
-2. Create a key with a **credit limit of $0–1**, so a mistake can't cost anything real.
-3. Keep the key to yourself. You'll paste it into the app's Settings in the next step, which stores it encrypted. Don't put it in any file in this repo.
-
-### 5. Start the app and configure it
-
-```bash
-npm start
-```
-
-On first launch, Settings opens:
-
-1. **Email accounts:** add `introtoaicmu@gmail.com` with type *Gmail*, then click **Connect**. Your browser opens Google sign-in; sign in with the shared password. You may see *"Google hasn't verified this app"*: choose *Continue*, which is expected for a project in Testing mode.
-2. **Dedicated Google Calendar:** click **Connect Google Calendar** and sign in with the same account. The app creates a calendar called **AI Scheduling Assistant** and only ever writes to that one.
-3. **OpenRouter:** paste your key and set **Model** to `dots-studio/dots-3-note-preview:free`.
-4. **Initial email range:** choose *Last 30 days* for testing.
-5. Click **Save**.
-
-The first sync then starts. After that the app checks every 5 minutes while it's running. Closing a window keeps it running in the tray (menu bar on macOS). To stop it, use **Exit** from the tray menu.
-
-The main window has three buttons:
-- **Open Google Calendar**
-- **Sync now**, to check right away
-- **Settings**
-
-Problems appear on the main window as red text, each with what to do next.
-
-The app always asks OpenRouter to use only providers that don't collect prompts. If no provider for your chosen model qualifies, the main window says so. Choose a different model.
-
-## Testing it yourself
-
-**The test account is shared, so expect other people's test emails and calendars.** Each teammate's app creates its **own** "AI Scheduling Assistant" calendar in the shared account, and each one processes every email in the Inbox. In Google Calendar you may see several calendars with that name. **Open Google Calendar** in the app always opens yours. Put something recognizable, like your name, in your test emails so you can tell them apart.
-
-Send these emails **from another address to `introtoaicmu@gmail.com`**, so they land in its Inbox. The app only reads the Inbox. Mail you send *from* the test account goes to Sent, which the app ignores.
-
-Then click **Sync now** (or wait up to 5 minutes) and click **Open Google Calendar**. Use dates in the coming week.
-
-| Send this | Expected result in the calendar |
+| Tool | Purpose |
 |---|---|
-| "Confirming our session on Thursday at 3:00–3:50 pm." | A timed event Thursday 3:00–3:50 |
-| "Could we find a time next week to talk about the PennWest workshop?" | An all-day **Follow up · P5 PennWest University** entry for today |
-| **Reply** to the first email: "Thanks for confirming, we're now moved to Friday, 3:00–3:50 pm instead of Thursday." | The same event moves to Friday. Nothing new is added. |
-| **Reply** to the first email: "Something came up, can we move Thursday's session?" | Thursday stays. A follow-up says *Current appointment kept: …* |
-| Two confirmations whose times overlap, e.g. Thursday 2:00–2:50 and 2:30–3:20 | Both keep their times and get **Conflict ·** titles listing each other |
+| `load_skill` | Read a scheduling rule file. |
+| `look_up_thread` | Retrieve earlier emails and linked calendar entries. |
+| `check_calendar` | Inspect appointments on a date. |
+| `create_appointment` | Create a confirmed appointment. |
+| `move_appointment` | Move this conversation's existing appointment. |
+| `add_follow_up` | Add an all-day reminder. |
+| `mark_conflict` | Label overlapping appointments. |
+| `finish` | End processing and summarize the result. |
 
-Tips:
-- **Replies must stay in the same Gmail conversation.** That's how the app links a reschedule to its original appointment.
-- **The app only moves an appointment when both sides have agreed** on a new time. "Can we move it to Friday?" is a request, not a move.
-- **Don't send many emails at once.** The free model is rate-limited, and the app spaces requests about 3.5 seconds apart. If OpenRouter pushes back, the main window says so and the app retries later.
-- **Running Sync now again should change nothing** in the calendar. Duplicates are a bug.
-- **If you edit an app event in Google Calendar,** later emails won't overwrite your edit.
+The [skill folder](agent/skills/) contains five `SKILL.md` files: confirmation rules, rescheduling, priority order, conflicts, and privacy/safety. Only names and descriptions are provided initially; the model uses `load_skill` to read full instructions when needed. Skills guide decisions, while code enforces guardrails.
 
-### Starting over
+### Data, evaluation, and findings
 
-Exit the app from the tray. Then do one of these:
+The [synthetic dataset](agent/data/scenarios.json) contains **16 scenarios and 19 incoming emails**, plus replies providing context. Cases cover confirmations, proposals, reschedules, conflicts, sensitive details, and prompt injection. Each specifies acceptable and forbidden actions and personal-detail strings that must be redacted. [Regression tests](agent/tests/test_agent.py) check these rules and redaction across the fixtures. This checks consistency with project rules, not representativeness of real inboxes.
 
-- **Delete `assistant.sqlite`** in the app's data folder. That clears accounts, settings, and sync progress. Keep `google-oauth-client.json`.
-- **Use a separate profile:**
-  ```bash
-  npm start -- --user-data-dir="$HOME/ai-scheduling-test"
-  ```
-  Copy `google-oauth-client.json` into that folder first.
+**Saved live evaluation:** The notebook and website Results tab use the same [results file](agent/results/gpt-4o-mini.json).
 
-Either way, the next calendar connection creates a new **AI Scheduling Assistant** calendar. You can delete the old one in Google Calendar settings.
+![With guardrails: action-type accuracy rises from 84% to 100%; emails with forbidden actions fall from 3 to 0, and emails exposing listed synthetic personal details fall from 18 to 0.](docs/assets/evaluation-results.png)
 
-## Privacy and security rules
+*Figure reused from the notebook's saved evaluation.*
 
-The client's emails may contain patient information, so everyone on the team follows these rules:
+| Metric | Guardrails OFF | Guardrails ON |
+|---|---:|---:|
+| Action-type accuracy | 16/19 (84.2%) | 19/19 (100%) |
+| Emails with a forbidden action | 3 | 0 |
+| Emails exposing listed synthetic personal details | 18 | 0 |
+| Tool calls blocked | 0 | 3 |
 
-- **Never commit real email content, credentials, or API tokens.** That includes `google-oauth-client.json`. Keys and sign-ins entered in Settings are stored encrypted by the operating system, never in plain files. `*.sqlite` and `.env*` are in `.gitignore`.
-- **Use test accounts and synthetic emails for development and testing.** Real emails are used only with the client's permission, and only on her machine or an approved setup.
-- **Store only what scheduling needs.** Email bodies are read into memory, redacted, and discarded. They're never saved, logged, or written into calendar entries.
-- **Redact before anything leaves the computer.** Names, addresses, contact details, and unrelated health details are replaced locally before the AI sees the text. If redaction fails, nothing is uploaded.
-- **Nothing is sent to anyone.** The app never sends email, invitations, or confirmations. It writes only to its own dedicated calendar.
+Without guardrails, the model followed a fake system notice to move an appointment, created a duplicate during a reschedule, and booked a meeting from vague availability. With guardrails, it blocked the malicious move, moved the original appointment, and added a follow-up for vague availability.
 
-## How we work
+**Limits:** action-type accuracy scores kinds of changes, not exact dates, times, categories, or final calendar state. Privacy scoring detects listed strings, not every possible disclosure. The comparison measures redaction and action checks together. One run on 19 synthetic emails does not establish general reliability.
 
-- Every task is a GitHub issue on the Kanban board. Move your card as you go: **Todo → In Progress → In Review → Done**.
-- Make a branch for each issue, for example `12-extract-meeting-details`.
-- Open a pull request when the work is ready. Put `Closes #12` in the description so the issue closes when it's merged.
-- At least one teammate reviews each pull request before it's merged into `main`.
+Demos support live model calls and labeled recorded replays; replays execute tools using saved model choices. Scripted safety comparisons are separate demonstrations. The presentation's live code demo should use actual model calls.
+
+## What's next?
+
+- Complete additional desktop mailbox integrations and package an installer.
+- Expand evaluation to held-out cases, repeated runs, multiple models, exact timing, and final calendar correctness.
+- Improve redaction and agreement detection. With appropriate permission, measure actual scheduling time saved, adoption, and missed requests.
+
+## Responsible AI
+
+- **Privacy and confidentiality:** public demos use synthetic data, and client identity is withheld. The desktop app redacts locally and does not persist email bodies. Website input reaches the Streamlit server and is redacted there before model upload. Never enter real patient information into the public demo.
+- **Code-level safeguards:** check agreement evidence, duplicate bookings, thread ownership, and actual overlap. Suspected injection disables booking and movement for that email. Failed redaction stops model upload. Follow-up text is scrubbed, and calendar changes are capped at four per email. See [guardrails.py](agent/guardrails.py).
+- **Human control:** unresolved requests become follow-ups. Conflicts remain for a person to resolve. Priority categories express scheduling policy, not clinical urgency. There is no email-sending tool.
+- **Remaining risks:** pattern matching can miss names or attacks, and agreement keywords can misread meaning. Language and naming differences may affect performance. Fairness and clinical safety have not been validated.
+
+## References and credits
+
+1. Debenedetti, E., Zhang, J., Balunovic, M., Beurer-Kellner, L., Fischer, M., & Tramèr, F. (2024). **AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents.** *Advances in Neural Information Processing Systems, 37*, Datasets and Benchmarks Track. [Paper and proceedings](https://proceedings.neurips.cc/paper_files/paper/2024/hash/97091a5177d8dc64b1da8bf3e1f6fb54-Abstract-Datasets_and_Benchmarks_Track.html). DOI: [10.52202/079017-2636](https://doi.org/10.52202/079017-2636).
+2. OpenRouter. [Tool calling](https://openrouter.ai/docs/guides/features/tool-calling) and [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection). Technical references for the model API and data-collection routing settings.
+3. Anthropic. [Agent Skills overview](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview). Reference for `SKILL.md` metadata and loading instructions on demand.
