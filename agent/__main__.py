@@ -142,6 +142,8 @@ def main(argv: list[str] | None = None) -> None:
                   " accuracy above is not meaningful until these are fixed")
         reports.append(report)
     if args.out:
+        from pathlib import Path
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         with open(args.out, "w", encoding="utf-8") as f:
             json.dump({"model": args.model, "reports": reports}, f, indent=2)
         print(f"saved {args.out}")
