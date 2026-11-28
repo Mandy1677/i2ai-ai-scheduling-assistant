@@ -95,9 +95,9 @@ def _not_mentioned(start_text: str, received: str, sources: list[str]) -> str | 
     text = normalize(" ".join(sources))
     if not any(re.search(rf"(?<!\w){re.escape(normalize(m))}(?!\w)", text)
                for m in _date_mentions(start, datetime.strptime(received, TIME_FORMAT))):
-        return f"{start:%A, %B %-d} is not mentioned in the email or its thread; do not invent dates"
+        return f"{start:%A, %B} {start.day} is not mentioned in the email or its thread; do not invent dates"
     if not any(re.search(p, text) for p in _time_patterns(start)):
-        return f"the start time {start:%-I:%M %p} is not mentioned in the email or its thread; do not invent times"
+        return f"the start time {(start.hour % 12) or 12}:{start:%M %p} is not mentioned in the email or its thread; do not invent times"
     return None
 
 
