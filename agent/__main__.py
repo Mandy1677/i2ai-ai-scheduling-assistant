@@ -1,6 +1,7 @@
 """Command line for the agent demo.
 
     python -m agent list                         list the synthetic scenarios
+    python -m agent models                       free OpenRouter models that support tool calling
     python -m agent run confirm-then-move        run one scenario with a live model
     python -m agent run prompt-injection --no-guardrails
     python -m agent guardrails prompt-injection  side-by-side demo with a scripted fooled model (no API key)
@@ -16,7 +17,7 @@ import sys
 from .demos import FOOLED_MODELS, compare_guardrails
 from .evaluate import evaluate, load_dataset
 from .loop import AgentRun, run_scenario
-from .model import DEFAULT_MODEL, ModelError, OpenRouterModel
+from .model import DEFAULT_MODEL, ModelError, OpenRouterModel, free_tool_models
 
 
 def format_run(run: AgentRun) -> str:
@@ -68,6 +69,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m agent", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("list")
+    sub.add_parser("models")
     run_p = sub.add_parser("run")
     run_p.add_argument("scenario")
     run_p.add_argument("--no-guardrails", action="store_true")
@@ -86,6 +88,17 @@ def main(argv: list[str] | None = None) -> None:
         for s in dataset["scenarios"]:
             processed = sum(not m.get("from_clinician") for m in s["messages"])
             print(f"{s['id']:<26} {processed} email(s)  {s['title']}")
+        return
+
+    if args.command == "models":
+        try:
+            models = free_tool_models()
+        except OSError as exc:
+            sys.exit(f"Could not fetch the model list: {exc}")
+        for m in models:
+            print(f"{m['id']:<55} context {m.get('context_length', '?'):>8}")
+        print(f"\n{len(models)} free models with tool calling. Free models allow 20 requests/minute and 50/day"
+              " (1000/day after buying $10 of credits); one email takes about 3–6 requests.")
         return
 
     if args.command == "guardrails":

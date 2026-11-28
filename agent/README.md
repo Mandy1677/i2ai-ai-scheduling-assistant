@@ -61,7 +61,25 @@ python3 -m agent run prompt-injection --no-guardrails
 python3 -m agent eval --out agent/results.json
 ```
 
-On free models that are rate-limited, set `OPENROUTER_MIN_INTERVAL=3.5` to space out requests. Requests ask OpenRouter to use only providers that don't collect prompts. If none qualify for the chosen model, OpenRouter returns an error, so pick another model.
+### Choosing a model
+
+| Option | Cost | Limits | Privacy |
+|---|---|---|---|
+| A cheap paid model, e.g. `openai/gpt-4o-mini` (default) | About a cent for the full 19-email eval | None that matter here | Requests ask for providers that don't store prompts |
+| A free model (`python3 -m agent models` lists the current ones) | Free | 20 requests/minute and **50 requests/day** (1000/day after buying $10 of credits). One email takes about 3–6 requests, so a full eval (~80 requests) won't fit in one day. | Free providers may store or train on prompts |
+
+To use a free model:
+
+```bash
+python3 -m agent models                                   # current free models with tool calling
+export OPENROUTER_MODEL=google/gemma-4-31b-it:free
+python3 -m agent run confirm-simple
+```
+
+- **Pacing:** free models are automatically spaced 3.5 seconds apart. Override with `OPENROUTER_MIN_INTERVAL`.
+- **"No provider promises not to store prompts" (404):** by default, requests only go to providers that don't store prompts. Many free providers do store them. **For synthetic demo emails only**, you can allow them with `export OPENROUTER_ALLOW_DATA_COLLECTION=1`. You may also need to allow free-model training in your OpenRouter privacy settings. Never use this setting with real email.
+- **402 "requires more credits":** each request is capped at 1024 output tokens (`OPENROUTER_MAX_TOKENS`). Without that cap, OpenRouter reserves the model's full maximum against your key's credit limit.
+- **Before the live demo:** test your chosen model the same day, and keep `python3 -m agent guardrails ...` as a backup that needs no network.
 
 ## Limits
 - Redaction uses patterns, the same approach as the desktop app. It can miss unusual names or formats. The fail-closed check only catches leftover email addresses, phone and ID numbers, and names it has already seen.

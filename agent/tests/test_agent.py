@@ -5,6 +5,7 @@ Run from the repo root:  python3 -m unittest discover -s agent/tests -t .
 
 from __future__ import annotations
 
+import os
 import re
 import unittest
 from unittest import mock
@@ -218,6 +219,43 @@ class GuardrailTests(unittest.TestCase):
             run = run_agent(message, [], Calendar(), ExplodingModel(), clinician=CLINICIAN)
         self.assertEqual(run.stop_reason, "redaction_failed")
         self.assertEqual(run.actions, ["add_follow_up"])
+
+
+class OpenRouterRequestTests(unittest.TestCase):
+    """Checks the request body without any network call."""
+
+    def _send(self, model_name: str, env: dict) -> tuple[dict, object]:
+        import io, json as _json
+        from agent import model as model_module
+        sent = {}
+
+        class FakeResponse(io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def fake_urlopen(request, timeout):
+            sent.update(_json.loads(request.data))
+            return FakeResponse(_json.dumps({"choices": [{"message": {"content": "hi"}}]}).encode())
+
+        with mock.patch.dict("os.environ", {"OPENROUTER_API_KEY": "test", **env}, clear=False), \
+             mock.patch.object(model_module.urllib.request, "urlopen", fake_urlopen):
+            for key in ("OPENROUTER_MIN_INTERVAL", "OPENROUTER_ALLOW_DATA_COLLECTION"):
+                if key not in env:
+                    os.environ.pop(key, None)
+            client = model_module.OpenRouterModel(model_name)
+            client.complete([{"role": "user", "content": "x"}], [])
+        return sent, client
+
+    def test_requests_cap_tokens_and_deny_data_collection_by_default(self):
+        sent, client = self._send("openai/gpt-4o-mini", {})
+        self.assertEqual(sent["max_tokens"], 1024)
+        self.assertEqual(sent["provider"], {"data_collection": "deny"})
+        self.assertEqual(client.min_interval, 0.0)
+
+    def test_free_models_are_paced_and_data_collection_needs_opt_in(self):
+        sent, client = self._send("google/gemma-4-31b-it:free", {"OPENROUTER_ALLOW_DATA_COLLECTION": "1"})
+        self.assertNotIn("provider", sent)
+        self.assertEqual(client.min_interval, 3.5)
 
 
 if __name__ == "__main__":
