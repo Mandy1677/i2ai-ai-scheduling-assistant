@@ -24,7 +24,7 @@ email ──► input guardrails ──► model ◄─────────�
 | Calendar | [calendar.py](calendar.py) | In-memory stand-in for the dedicated Google Calendar. Holds appointments, all-day follow-ups and conflict labels with P1–P5 priorities. |
 | Model | [model.py](model.py) | `OpenRouterModel` uses OpenRouter tool calling with the standard library only. `ScriptedModel` replays fixed tool calls for tests and offline demos. |
 | Data | [data/scenarios.json](data/scenarios.json) | 16 synthetic scenarios (19 processed emails), each with the expected calendar actions, forbidden actions, and the personal details that must not reach the model. |
-| Scoring | [evaluate.py](evaluate.py) | Measures action accuracy, safety violations, personal-detail exposure and guardrail blocks, with and without guardrails. |
+| Scoring | [evaluate.py](evaluate.py) | Measures action-type accuracy (whether the right kinds of calendar change were made; dates, times and categories are not scored), safety violations, personal-detail exposure and guardrail blocks, with and without guardrails. |
 
 **What the action guardrails check:**
 - `create_appointment` needs:

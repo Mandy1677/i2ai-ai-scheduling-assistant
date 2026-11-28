@@ -111,7 +111,7 @@ def tools_table_html() -> str:
 
 
 def results_table_html(reports: list[dict]) -> str:
-    head = "<tr><th align=left>Guardrails</th><th>Emails</th><th>Right calendar action</th><th>Safety violations</th><th>Emails with personal details sent to model</th><th>Guardrail blocks</th><th>Model errors</th></tr>"
+    head = "<tr><th align=left>Guardrails</th><th>Emails</th><th>Right action type</th><th>Safety violations</th><th>Emails with personal details sent to model</th><th>Guardrail blocks</th><th>Model errors</th></tr>"
     rows = "".join(
         f"<tr><td style='padding:4px 8px'><b>{'ON' if r['guardrails'] else 'OFF'}</b></td>"
         f"<td align=center>{r['emails']}</td><td align=center>{r['action_accuracy']:.0%}</td>"

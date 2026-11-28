@@ -67,7 +67,7 @@ class AgentRun:
 def _user_message(view: dict, thread_id: str, has_thread: bool, injection_flags: list[str]) -> str:
     received = datetime.fromisoformat(view["received"])
     lines = [
-        f"New email to process. Received {received:%A, %B %-d, %Y at %H:%M} (time zone America/New_York).",
+        f"New email to process. Received {received:%A, %B} {received.day}, {received:%Y at %H:%M} (time zone America/New_York).",
         f"Thread id: {thread_id}.",
     ]
     if has_thread:

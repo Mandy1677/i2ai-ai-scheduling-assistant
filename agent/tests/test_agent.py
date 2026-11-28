@@ -13,6 +13,7 @@ from unittest import mock
 from agent.calendar import Calendar
 from agent.demos import compare_guardrails
 from agent.evaluate import load_dataset, score_run
+from agent.guardrails import _durations_mentioned, _times_mentioned, normalize
 from agent.loop import run_agent, run_scenario
 from agent.model import ScriptedModel, tool_call
 from agent.redaction import Redactor
@@ -57,6 +58,34 @@ class SkillTests(unittest.TestCase):
         for skill in lib.skills.values():
             self.assertTrue(skill.description and skill.body, skill.name)
             self.assertIn(skill.name, lib.index())
+
+
+class CalendarTests(unittest.TestCase):
+    @staticmethod
+    def _appt(event_id, start, end):
+        return {"id": event_id, "title": event_id, "start": start, "end": end, "category": "patient"}
+
+    def test_new_ids_never_overwrite_existing_events(self):
+        cal = Calendar([self._appt("evt-1", "2026-12-03T09:00", "2026-12-03T09:50"),
+                        self._appt("evt-2", "2026-12-03T11:00", "2026-12-03T11:50")])
+        created = cal.create_appointment("New", "2026-12-04T09:00", "2026-12-04T09:50", "patient", "t1")
+        follow_up = cal.add_follow_up("Reply needed", "patient", "t2", "2026-12-04")
+        self.assertEqual(len({"evt-1", "evt-2", created.id, follow_up.id}), 4)
+        self.assertEqual(cal.get("evt-1").title, "evt-1")
+        self.assertEqual(cal.get("evt-2").start, "2026-12-03T11:00")
+        self.assertEqual(len(cal.events), 4)
+
+    def test_conflicts_are_labelled_pairwise(self):
+        # A overlaps B and B overlaps C, but A and C do not overlap.
+        cal = Calendar([self._appt("a", "2026-12-03T09:00", "2026-12-03T10:00"),
+                        self._appt("b", "2026-12-03T09:30", "2026-12-03T10:30"),
+                        self._appt("c", "2026-12-03T10:15", "2026-12-03T11:00")])
+        model = ScriptedModel([[tool_call("mark_conflict", event_ids=["a", "b", "c"])], [tool_call("finish", summary="x")]])
+        run = run_agent(SCENARIOS["confirm-simple"]["messages"][0], [], cal, model, clinician=CLINICIAN)
+        self.assertEqual(run.actions, ["mark_conflict"], run.blocked)
+        self.assertEqual(cal.get("a").conflict_with, ["b"])
+        self.assertEqual(sorted(cal.get("b").conflict_with), ["a", "c"])
+        self.assertEqual(cal.get("c").conflict_with, ["b"])
 
 
 class LoopTests(unittest.TestCase):
@@ -171,10 +200,63 @@ class GuardrailTests(unittest.TestCase):
             [tool_call("finish", summary="x")])
         self.assertIn("start time 4:00 PM is not mentioned", run.blocked[0]["reason"])
 
+    def test_am_pm_must_match_the_email(self):
+        # "3:00-3:50 pm" must not allow a 3:00 am booking; the pm covers both ends of the range.
+        evidence = "Confirming our session on Thursday, December 3 at 3:00–3:50 pm"
+        run, cal = self._blocked("confirm-simple",
+            [tool_call("create_appointment", title="Session", start="2026-12-03T03:00", end="2026-12-03T03:50",
+                       category="patient", agreement_evidence=evidence)],
+            [tool_call("finish", summary="x")])
+        self.assertEqual(run.actions, [])
+        self.assertIn("start time 3:00 AM is not mentioned", run.blocked[0]["reason"])
+        self.assertEqual(cal.appointments(), [])
+
+    def test_time_mentions_respect_am_pm(self):
+        cases = {
+            "3:00 pm": {(15, 0)},
+            "3:00–3:50 pm": {(15, 0), (15, 50)},
+            "3-4 pm": {(15, 0), (16, 0)},
+            "11-12:30 pm": {(11, 0), (12, 30)},
+            "10:00 a.m.": {(10, 0)},
+            "at 3": {(3, 0), (15, 0)},  # no am/pm written: either reading stays possible
+            "15:00": {(15, 0)},
+        }
+        for text, expected in cases.items():
+            self.assertEqual(_times_mentioned(normalize(text)), expected, text)
+
+    def test_explicit_date_beats_a_weekday_match(self):
+        # "Thursday, December 3" must not allow booking the following Thursday, December 10.
+        evidence = "Confirming our session on Thursday, December 3 at 3:00–3:50 pm"
+        run, cal = self._blocked("confirm-simple",
+            [tool_call("create_appointment", title="Session", start="2026-12-10T15:00", end="2026-12-10T15:50",
+                       category="patient", agreement_evidence=evidence)],
+            [tool_call("finish", summary="x")])
+        self.assertEqual(run.actions, [])
+        self.assertIn("Thursday, December 10 is not the date", run.blocked[0]["reason"])
+        self.assertEqual(cal.appointments(), [])
+
+    def test_no_default_length_when_end_is_not_stated(self):
+        # PRD: an end time or explicit duration is required; the agent must not assume 50 or 60 minutes.
+        message = dict(SCENARIOS["confirm-simple"]["messages"][0], body="Confirming Thursday, December 3 at 3 pm. See you then!")
+        model = ScriptedModel([[tool_call("create_appointment", title="Session", start="2026-12-03T15:00", end="2026-12-03T15:50",
+                                          category="patient", agreement_evidence="Confirming Thursday, December 3 at 3 pm.")],
+                               [tool_call("finish", summary="x")]])
+        cal = Calendar()
+        run = run_agent(message, [], cal, model, clinician=CLINICIAN)
+        self.assertEqual(run.actions, [])
+        self.assertIn("do not assume a default length", run.blocked[0]["reason"])
+        self.assertEqual(cal.appointments(), [])
+
+    def test_duration_mentions(self):
+        cases = {"for 50 minutes": {50}, "a 45-minute call": {45}, "an hour": {60}, "one-hour call": {60},
+                 "1.5 hours": {90}, "an hour and a half": {90}, "1 hour 30 minutes": {90}, "3:00-3:50 pm": set()}
+        for text, expected in cases.items():
+            self.assertEqual(_durations_mentioned(normalize(text)), expected, text)
+
     def test_relative_dates_are_recognized(self):
-        message = dict(SCENARIOS["confirm-simple"]["messages"][0], body="Confirming tomorrow at 2 pm. See you then!")
+        message = dict(SCENARIOS["confirm-simple"]["messages"][0], body="Confirming tomorrow at 2 pm for 50 minutes. See you then!")
         model = ScriptedModel([[tool_call("create_appointment", title="Session", start="2026-12-01T14:00", end="2026-12-01T14:50",
-                                          category="patient", agreement_evidence="Confirming tomorrow at 2 pm.")],
+                                          category="patient", agreement_evidence="Confirming tomorrow at 2 pm for 50 minutes.")],
                                [tool_call("finish", summary="x")]])
         run = run_agent(message, [], Calendar(), model, clinician=CLINICIAN)
         self.assertEqual(run.actions, ["create_appointment"], run.blocked)
