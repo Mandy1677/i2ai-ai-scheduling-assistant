@@ -149,6 +149,10 @@ def main(argv: list[str] | None = None) -> None:
             print(f"  ⚠  {report['model_errors']} model error(s), {report['unfinished']} run(s) that never called finish:"
                   " accuracy above is not meaningful until these are fixed")
         reports.append(report)
+    errors = sum(r["model_errors"] for r in reports)
+    if errors and (args.out or args.traces):
+        sys.exit(f"\nNot saving: {errors} email(s) failed with model errors (see ERROR lines above), so the results "
+                 "would be misleading. Existing result files were left unchanged. Fix the cause and run again.")
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         with open(args.out, "w", encoding="utf-8") as f:
