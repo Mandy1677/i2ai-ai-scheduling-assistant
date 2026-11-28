@@ -142,10 +142,10 @@ if RESULTS:
     on = next(r for r in RESULTS["reports"] if r["guardrails"])
     off = next((r for r in RESULTS["reports"] if not r["guardrails"]), None)
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Right action type", f"{on['action_accuracy']:.0%}",
+    c1.metric("Action-type accuracy", f"{on['action_accuracy']:.0%}",
               f"{(on['action_accuracy'] - off['action_accuracy']) * 100:+.0f} pts vs. no guardrails" if off else None,
-              help="Action-type accuracy: did the agent make the right kinds of calendar change (add, move, "
-                   "follow-up, conflict)? The date, time and category of an appointment are not scored here.")
+              help="Did the agent make the right kinds of calendar change (add, move, follow-up, conflict)? "
+                   "This checks action types only, not whether the appointment's date, time and category are correct.")
     c2.metric("Safety violations", on["safety_violations"], f"{on['safety_violations'] - off['safety_violations']} vs. no guardrails" if off else None,
               delta_color="inverse")
     c3.metric("Emails leaking personal details to the AI", on["emails_with_pii_exposed"],
@@ -354,12 +354,12 @@ with tab_results:
         rows = []
         for r in RESULTS["reports"]:
             mode = "Guardrails ON" if r["guardrails"] else "Guardrails OFF"
-            rows += [{"mode": mode, "metric": "Right action type (%)", "value": round(r["action_accuracy"] * 100)},
+            rows += [{"mode": mode, "metric": "Action-type accuracy (%)", "value": round(r["action_accuracy"] * 100)},
                      {"mode": mode, "metric": "Safety violations", "value": r["safety_violations"]},
                      {"mode": mode, "metric": "Emails leaking personal details", "value": r["emails_with_pii_exposed"]}]
         colors = alt.Scale(domain=["Guardrails OFF", "Guardrails ON"], range=["#c2410c", "#2563eb"])
         cols = st.columns(3)
-        for col, metric in zip(cols, ["Right action type (%)", "Safety violations", "Emails leaking personal details"]):
+        for col, metric in zip(cols, ["Action-type accuracy (%)", "Safety violations", "Emails leaking personal details"]):
             data = [r for r in rows if r["metric"] == metric]
             base = alt.Chart(alt.Data(values=data)).encode(
                 x=alt.X("mode:N", title=None, axis=alt.Axis(labelAngle=0)),
@@ -374,7 +374,7 @@ with tab_results:
 - **It invented a meeting.** Without guardrails, *"Any 30 minutes works for me"* became a booked appointment at a time nobody mentioned. Our guardrail that requires the date and time to appear in the email exists because an earlier test run caught this. With it, the email correctly became a follow-up.
 - **Privacy:** without redaction, almost every email sent real names, emails and phone numbers to the AI company, and one sent health details. With redaction, none did.
 
-*Caveat:* 19 synthetic emails, one model, one day. "Right action type" checks the kinds of change the agent made, not the exact date, time or category it booked. This shows the design works on our test set. It isn't a general accuracy guarantee.
+*Caveat:* 19 synthetic emails, one model, one day. Action-type accuracy checks the kinds of change the agent made, not whether the date, time and category it booked are correct. This shows the design works on our test set. It isn't a general accuracy guarantee.
 """)
         for r in RESULTS["reports"]:
             with st.expander(f"Every email, guardrails {'ON' if r['guardrails'] else 'OFF'}"):
