@@ -102,3 +102,15 @@ The original source attachments are not required to understand this record. No p
 **Alternatives considered:** Creating a new evaluation dataset, percentage targets, or treating implemented interfaces as tested integrations.
 
 **Consequences:** Unsupported claims and old template completion examples must be removed. Do not add team handoffs or manual API-debug tasks to the coding instructions. Lack of evidence remains visible rather than being converted into a pass.
+
+## ADR-009: Agent demo and hosted demo website for the course deliverable
+
+**Status:** Accepted and implemented.
+
+**Decision:** For the course's final deliverable, add a demo track that is separate from the Windows App. It has two parts: the Python tool-using agent in `agent/`, and a Streamlit website in `website/` that runs that agent on synthetic scenarios and a simulated calendar. The site is hosted on Streamlit Community Cloud and deploys from `main`. When the live model is unavailable, the site replays recorded runs, labeled as recorded. Both parts live in this repository. [PRD section 9](PRD.md#9-course-demo-website-separate-from-the-app) owns the demo's requirements, and [Architecture section 11](ARCHITECTURE.md#11-course-demo-website) owns its structure.
+
+**Rationale:** The final deliverable requires an externally hosted app or website with agentic capabilities, and code that runs live during the presentation. Instructor feedback asked that the demo show the model choosing among the custom tools, the skill folder, and a comparison with and without guardrails, using synthetic emails only. The App is a fixed pipeline ([ADR-003](#adr-003-ai-classification-and-local-priority-sorting)) that runs on Monica's computer, so it cannot fill this role. Streamlit lets the site import `agent/` directly with no separate API, keeps the key on the server, and its free host deploys straight from GitHub.
+
+**Alternatives considered:** A custom Python web service with a plain HTML page on Render, deployed by GitHub Actions, with a separate GitHub Pages replay site; dropped as more moving parts for the same result. A separate repository for the website. Hosting the App's own pipeline. A static-only site, which cannot keep the OpenRouter key secret or run the model live.
+
+**Consequences:** [ADR-001](#adr-001-windows-desktop-app)'s "no hosted server" rule and ADR-003's split still govern the App. The demo is not the App, and it connects to no real mailbox, calendar, or client data. Its synthetic scenarios are demonstration data, not App acceptance evidence, so [ADR-008](#adr-008-limited-evaluation-and-evidence-based-status) is unchanged. Visitor-written emails reach the Streamlit server and are redacted there, unlike the App's on-device redaction; the site says so. The server limits live runs and forces guardrails on for visitor input. Free-tier apps sleep when idle. Revisit if the course requirement changes or the host's free tier is unsuitable.
