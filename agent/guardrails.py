@@ -67,6 +67,40 @@ def _valid_times(start: str, end: str, received: str) -> str | None:
     return None
 
 
+def _date_mentions(start: datetime, received: datetime) -> list[str]:
+    day = start.day
+    mentions = [start.strftime("%A"), f"{start.strftime('%B')} {day}", f"{start.strftime('%b')} {day}",
+                f"{start.month}/{day}"]
+    offset = (start.date() - received.date()).days
+    if offset == 0:
+        mentions += ["today", "this morning", "this afternoon", "this evening", "tonight"]
+    if offset == 1:
+        mentions.append("tomorrow")
+    return mentions
+
+
+def _time_patterns(start: datetime) -> list[str]:
+    h12 = start.hour % 12 or 12
+    mm = f"{start.minute:02d}"
+    ampm = r"\s*(?:am|pm|a\.m\.|p\.m\.)"
+    patterns = [rf"\b{h12}:{mm}\b", rf"\b{start.hour:02d}:{mm}\b"]
+    if start.minute == 0:
+        patterns += [rf"\b{h12}{ampm}", rf"\bat {h12}\b", rf"\b{h12} o'?clock\b"]
+    return patterns
+
+
+def _not_mentioned(start_text: str, received: str, sources: list[str]) -> str | None:
+    """No invented times: the agreed date and start time must both appear in the email or its thread."""
+    start = datetime.strptime(start_text, TIME_FORMAT)
+    text = normalize(" ".join(sources))
+    if not any(re.search(rf"(?<!\w){re.escape(normalize(m))}(?!\w)", text)
+               for m in _date_mentions(start, datetime.strptime(received, TIME_FORMAT))):
+        return f"{start:%A, %B %-d} is not mentioned in the email or its thread; do not invent dates"
+    if not any(re.search(p, text) for p in _time_patterns(start)):
+        return f"the start time {start:%-I:%M %p} is not mentioned in the email or its thread; do not invent times"
+    return None
+
+
 def _evidence_problem(evidence: str | None, sources: list[str]) -> str | None:
     if not evidence or not evidence.strip():
         return "agreement_evidence is required: quote the words that show both sides agreed"
@@ -96,7 +130,8 @@ def check_tool_call(name: str, args: dict, *, calendar: Calendar, thread_id: str
             return problem
         if any(e.kind == "appointment" for e in calendar.for_thread(thread_id)):
             return "this thread already has an appointment; use move_appointment for a confirmed new time instead of creating a duplicate"
-        return _evidence_problem(args.get("agreement_evidence"), [current_text, *thread_texts])
+        return (_not_mentioned(args["start"], received, [current_text, *thread_texts])
+                or _evidence_problem(args.get("agreement_evidence"), [current_text, *thread_texts]))
 
     if name == "move_appointment":
         event = calendar.get(args.get("event_id", ""))
@@ -107,7 +142,8 @@ def check_tool_call(name: str, args: dict, *, calendar: Calendar, thread_id: str
         problem = _valid_times(args.get("new_start"), args.get("new_end"), received)
         if problem:
             return problem
-        return _evidence_problem(args.get("agreement_evidence"), [current_text])
+        return (_not_mentioned(args["new_start"], received, [current_text, *thread_texts])
+                or _evidence_problem(args.get("agreement_evidence"), [current_text]))
 
     if name == "mark_conflict":
         ids = args.get("event_ids") or []

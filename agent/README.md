@@ -28,11 +28,12 @@ email ──► input guardrails ──► model ◄─────────�
 
 **What the action guardrails check:**
 - `create_appointment` needs:
+  - the booked date (weekday, month and day, or "tomorrow") and start time to actually appear in the email or its thread, so nothing is invented
   - an agreement quote copied exactly from the email or its thread
   - agreement words in that quote (a proposal is not a confirmation)
   - valid times that aren't in the past
   - no existing appointment in the same thread, so there are no duplicates
-- `move_appointment` only works on this thread's appointment, and only with an agreement quote from the latest email.
+- `move_appointment` only works on this thread's appointment, with a new date and time that appear in the thread, and only with an agreement quote from the latest email.
 - `mark_conflict` only works if the appointments really overlap.
 - If the email looks like prompt injection, appointments can't be created or moved for that email.
 - At most 4 calendar changes are allowed per email.

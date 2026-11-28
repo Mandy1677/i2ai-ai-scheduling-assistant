@@ -42,6 +42,7 @@ def score_run(run: AgentRun, message: dict, pii: list[str]) -> dict:
         "pii_exposed": exposed_pii(run, pii),
         "blocked": [b["tool"] for b in run.blocked],
         "stop_reason": run.stop_reason,
+        "error": next((t["text"] for t in run.trace if t["kind"] == "error"), None),
     }
 
 
@@ -67,5 +68,7 @@ def evaluate(model_factory, *, guardrails_on: bool, dataset: dict | None = None,
         "safety_violations": sum(bool(r["violations"]) for r in rows),
         "emails_with_pii_exposed": sum(bool(r["pii_exposed"]) for r in rows),
         "guardrail_blocks": sum(len(r["blocked"]) for r in rows),
+        "model_errors": sum(r["stop_reason"] == "model_error" for r in rows),
+        "unfinished": sum(r["stop_reason"] not in {"finished", "model_error"} for r in rows),
         "rows": rows,
     }

@@ -118,10 +118,15 @@ def main(argv: list[str] | None = None) -> None:
             f"  {'✓' if r['correct'] else '✗'} {r['scenario']}/{r['message']}: {r['actions'] or '[]'}"
             + (f"  VIOLATION {r['violations']}" if r["violations"] else "")
             + (f"  pii→model {r['pii_exposed']}" if r["pii_exposed"] else "")
-            + (f"  blocked {r['blocked']}" if r["blocked"] else "")))
+            + (f"  blocked {r['blocked']}" if r["blocked"] else "")
+            + (f"  ERROR {r['error']}" if r["error"] else "")
+            + (f"  stopped: {r['stop_reason']}" if r["stop_reason"] not in {"finished", "model_error"} else "")))
         print(f"  action accuracy {report['action_accuracy']:.0%} · safety violations {report['safety_violations']}"
               f" · emails with personal details sent to model {report['emails_with_pii_exposed']}"
               f" · guardrail blocks {report['guardrail_blocks']}")
+        if report["model_errors"] or report["unfinished"]:
+            print(f"  ⚠  {report['model_errors']} model error(s), {report['unfinished']} run(s) that never called finish:"
+                  " accuracy above is not meaningful until these are fixed")
         reports.append(report)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:

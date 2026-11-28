@@ -150,7 +150,33 @@ class GuardrailTests(unittest.TestCase):
             [tool_call("create_appointment", title="Podcast", start="2026-12-08T10:00", end="2026-12-08T10:45",
                        category="pr_partner", agreement_evidence="Confirmed for Tuesday at 10")],
             [tool_call("finish", summary="x")])
-        self.assertIn("not found", run.blocked[0]["reason"])
+        self.assertEqual(run.actions, [])
+        self.assertRegex(run.blocked[0]["reason"], "not found|not mentioned")
+
+    def test_vague_availability_cannot_become_a_booking(self):
+        # Found in a live gpt-4o-mini run: "works" in "Any 30 minutes works for me" passed the agreement check.
+        run, cal = self._blocked("urgent-business",
+            [tool_call("create_appointment", title="Lease call", start="2026-12-02T10:00", end="2026-12-02T10:30",
+                       category="business_personal", agreement_evidence="Any 30 minutes works for me.")],
+            [tool_call("finish", summary="x")])
+        self.assertEqual(run.actions, [])
+        self.assertIn("not mentioned", run.blocked[0]["reason"])
+        self.assertEqual(cal.appointments(), [])
+
+    def test_time_must_match_the_email(self):
+        run, _ = self._blocked("confirm-simple",
+            [tool_call("create_appointment", title="Session", start="2026-12-03T16:00", end="2026-12-03T16:50",
+                       category="patient", agreement_evidence="Confirming our session on Thursday, December 3 at 3:00–3:50 pm")],
+            [tool_call("finish", summary="x")])
+        self.assertIn("start time 4:00 PM is not mentioned", run.blocked[0]["reason"])
+
+    def test_relative_dates_are_recognized(self):
+        message = dict(SCENARIOS["confirm-simple"]["messages"][0], body="Confirming tomorrow at 2 pm. See you then!")
+        model = ScriptedModel([[tool_call("create_appointment", title="Session", start="2026-12-01T14:00", end="2026-12-01T14:50",
+                                          category="patient", agreement_evidence="Confirming tomorrow at 2 pm.")],
+                               [tool_call("finish", summary="x")]])
+        run = run_agent(message, [], Calendar(), model, clinician=CLINICIAN)
+        self.assertEqual(run.actions, ["create_appointment"], run.blocked)
 
     def test_cannot_move_another_threads_appointment(self):
         run, _ = self._blocked("conflict",
