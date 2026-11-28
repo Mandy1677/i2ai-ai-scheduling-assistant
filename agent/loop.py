@@ -79,11 +79,25 @@ def _user_message(view: dict, thread_id: str, has_thread: bool, injection_flags:
     return "\n".join(lines)
 
 
+class _ObservedTrace(list):
+    """A trace list that reports each new step as it happens (used by the website to show steps live)."""
+
+    def __init__(self, on_event):
+        super().__init__()
+        self._on_event = on_event
+
+    def append(self, event: dict) -> None:
+        super().append(event)
+        self._on_event(event)
+
+
 def run_agent(message: dict, thread: list[dict], calendar: Calendar, model: Model, *,
               clinician: dict, guardrails_on: bool = True, skills: SkillLibrary | None = None,
-              max_steps: int = MAX_STEPS) -> AgentRun:
+              max_steps: int = MAX_STEPS, on_event=None) -> AgentRun:
     skills = skills or SkillLibrary()
     run = AgentRun(message_id=message["id"], guardrails=guardrails_on, model=getattr(model, "name", "model"))
+    if on_event is not None:
+        run.trace = _ObservedTrace(on_event)
 
     # 1. Input guardrails
     if guardrails_on:
@@ -172,8 +186,10 @@ def run_agent(message: dict, thread: list[dict], calendar: Calendar, model: Mode
 
 
 def run_scenario(scenario: dict, model_factory, *, clinician: dict, guardrails_on: bool = True,
-                 skills: SkillLibrary | None = None) -> tuple[list[AgentRun], Calendar]:
-    """Deliver a scenario's emails in order. The clinician's own replies are thread context only."""
+                 skills: SkillLibrary | None = None, on_message=None, on_event=None) -> tuple[list[AgentRun], Calendar]:
+    """Deliver a scenario's emails in order. The clinician's own replies are thread context only.
+
+    on_message(message) is called before each processed email; on_event(message, event) for each step."""
     calendar = Calendar(scenario.get("calendar"))
     delivered: list[dict] = []
     runs = []
@@ -182,6 +198,9 @@ def run_scenario(scenario: dict, model_factory, *, clinician: dict, guardrails_o
         delivered.append(message)
         if message.get("from_clinician"):
             continue
+        if on_message:
+            on_message(message)
+        listener = (lambda event, m=message: on_event(m, event)) if on_event else None
         runs.append(run_agent(message, thread, calendar, model_factory(message), clinician=clinician,
-                              guardrails_on=guardrails_on, skills=skills))
+                              guardrails_on=guardrails_on, skills=skills, on_event=listener))
     return runs, calendar

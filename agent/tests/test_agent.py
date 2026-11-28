@@ -221,6 +221,46 @@ class GuardrailTests(unittest.TestCase):
         self.assertEqual(run.actions, ["add_follow_up"])
 
 
+class ReplayAndStreamingTests(unittest.TestCase):
+    def test_steps_are_reported_as_they_happen(self):
+        seen = []
+        factory = scripted([tool_call("look_up_thread")], [tool_call("finish", summary="ok")])
+        run_scenario(SCENARIOS["confirm-simple"], factory, clinician=CLINICIAN,
+                     on_event=lambda message, event: seen.append((message["id"], event["kind"])))
+        self.assertEqual(seen, [("m1", "input"), ("m1", "tool"), ("m1", "tool")])
+
+    def test_recorded_choices_replay_to_the_same_calendar(self):
+        import tempfile
+        from pathlib import Path
+        from agent import replay
+        steps = [
+            [tool_call("create_appointment", title="Session", start="2026-12-03T11:00", end="2026-12-03T11:50",
+                       category="patient", agreement_evidence="confirming our session on Thursday, December 3 at 11:00–11:50 am")],
+            [tool_call("finish", summary="added")],
+            [tool_call("look_up_thread")],
+            [tool_call("create_appointment", title="Session", start="2026-12-04T11:00", end="2026-12-04T11:50",
+                       category="patient", agreement_evidence="Friday at 11 works great")],  # blocked: duplicate
+            [tool_call("move_appointment", event_id="evt-1", new_start="2026-12-04T11:00", new_end="2026-12-04T11:50",
+                       agreement_evidence="Friday at 11 works great, see you then!")],
+            [tool_call("finish", summary="moved")],
+        ]
+        model = ScriptedModel(steps)
+        live_runs, live_cal = run_scenario(SCENARIOS["confirm-then-move"], lambda m: model, clinician=CLINICIAN)
+        entries = {replay.recording_key("confirm-then-move", r.message_id, True): replay.choices(r) for r in live_runs}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "traces.json"
+            replay.save(path, "test-model", "2026-11-28", entries)
+            recordings = replay.Recordings(path)
+            self.assertTrue(recordings.has("confirm-then-move", True, ["m1", "m3"]))
+            self.assertFalse(recordings.has("confirm-then-move", False, ["m1", "m3"]))
+            runs, cal = run_scenario(SCENARIOS["confirm-then-move"], recordings.factory("confirm-then-move", True),
+                                     clinician=CLINICIAN)
+        self.assertEqual(cal.snapshot(), live_cal.snapshot())
+        self.assertEqual([r.actions for r in runs], [r.actions for r in live_runs])
+        self.assertEqual(runs[-1].blocked[0]["tool"], "create_appointment")
+        self.assertIn("replay of test-model", runs[0].model)
+
+
 class OpenRouterRequestTests(unittest.TestCase):
     """Checks the request body without any network call."""
 

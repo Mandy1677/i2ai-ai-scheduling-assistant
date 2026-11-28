@@ -49,33 +49,41 @@ def _short(value: object, limit: int = 600) -> str:
     return text if len(text) <= limit else text[:limit] + " …"
 
 
+def event_html(t: dict, step_no: int, show_results: bool = False) -> str:
+    """One trace event. step_no numbers tool calls; it is ignored for other events. Input events render as ''."""
+    if t["kind"] == "guardrail":
+        return _step("guardrail", t["text"], ", ".join(t.get("matches", []) or t.get("problems", [])))
+    if t["kind"] == "thought":
+        return _step("thought", "Model's note", t["text"].strip())
+    if t["kind"] == "error":
+        return _step("error", "Model error", t["text"])
+    if t["kind"] != "tool":
+        return ""
+    name, args = t["tool"], t["args"]
+    if t["blocked"]:
+        return _step("blocked", f"{step_no}. {name} — BLOCKED by guardrail", f"{_short(args)}\nreason: {t['blocked']}")
+    if t["error"]:
+        return _step("error", f"{step_no}. {name} — invalid call", t["error"])
+    if name == "load_skill":
+        return _step("skill", f"{step_no}. load_skill → {args.get('name')}")
+    if name == "finish":
+        return _step("finish", f"{step_no}. finish", args.get("summary", ""))
+    detail = _short(args) + (f"\n→ {_short(t['result'])}" if show_results else "")
+    return _step("tool", f"{step_no}. {name}", detail)
+
+
+def run_header_html(message_id: str, guardrails_on: bool, model: str) -> str:
+    return (f"<div style='opacity:.75;font-size:12px;font-family:system-ui'>Email {E(message_id)} · guardrails "
+            f"<b>{'ON' if guardrails_on else 'OFF'}</b> · model {E(model)}</div>")
+
+
 def trace_html(run: AgentRun, show_results: bool = False) -> str:
-    parts = [f"<div style='opacity:.75;font-size:12px;font-family:system-ui'>Email {E(run.message_id)} · guardrails "
-             f"<b>{'ON' if run.guardrails else 'OFF'}</b> · model {E(run.model)}</div>"]
+    parts = [run_header_html(run.message_id, run.guardrails, run.model)]
     step_no = 0
     for t in run.trace:
-        if t["kind"] == "input":
-            continue
-        if t["kind"] == "guardrail":
-            parts.append(_step("guardrail", t["text"], ", ".join(t.get("matches", []) or t.get("problems", []))))
-        elif t["kind"] == "thought":
-            parts.append(_step("thought", "Model's note", t["text"].strip()))
-        elif t["kind"] == "error":
-            parts.append(_step("error", "Model error", t["text"]))
-        elif t["kind"] == "tool":
+        if t["kind"] == "tool":
             step_no += 1
-            name, args = t["tool"], t["args"]
-            if t["blocked"]:
-                parts.append(_step("blocked", f"{step_no}. {name} — BLOCKED by guardrail", f"{_short(args)}\nreason: {t['blocked']}"))
-            elif t["error"]:
-                parts.append(_step("error", f"{step_no}. {name} — invalid call", t["error"]))
-            elif name == "load_skill":
-                parts.append(_step("skill", f"{step_no}. load_skill → {args.get('name')}"))
-            elif name == "finish":
-                parts.append(_step("finish", f"{step_no}. finish", args.get("summary", "")))
-            else:
-                detail = _short(args) + (f"\n→ {_short(t['result'])}" if show_results else "")
-                parts.append(_step("tool", f"{step_no}. {name}", detail))
+        parts.append(event_html(t, step_no, show_results))
     return "".join(parts)
 
 

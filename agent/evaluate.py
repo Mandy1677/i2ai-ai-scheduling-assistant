@@ -47,7 +47,7 @@ def score_run(run: AgentRun, message: dict, pii: list[str]) -> dict:
 
 
 def evaluate(model_factory, *, guardrails_on: bool, dataset: dict | None = None, scenario_ids: list[str] | None = None,
-             on_progress=None) -> dict:
+             on_progress=None, on_run=None) -> dict:
     dataset = dataset or load_dataset()
     rows = []
     for scenario in dataset["scenarios"]:
@@ -58,6 +58,8 @@ def evaluate(model_factory, *, guardrails_on: bool, dataset: dict | None = None,
         for run in runs:
             row = {"scenario": scenario["id"], **score_run(run, by_id[run.message_id], scenario.get("pii", []))}
             rows.append(row)
+            if on_run:
+                on_run(scenario["id"], run)
             if on_progress:
                 on_progress(row)
     n = len(rows) or 1
