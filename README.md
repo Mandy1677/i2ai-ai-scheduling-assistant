@@ -6,6 +6,8 @@ An assistant that turns scheduling emails into confirmed appointments, follow-up
 
 **Business relevance:** one calendar brings together agreed appointments and requests still needing attention, reducing the need to track them across email conversations. Time saved and adoption have not yet been measured with the client.
 
+![Before: scheduling requests are scattered across inboxes and threads, so agreements are re-read by hand, open requests slip through, and double bookings are found late. After: the agent turns each email into one calendar with confirmed appointments, all-day follow-ups for unresolved requests, and flagged conflicts, while the clinician stays in control.](docs/assets/business-value.svg)
+
 **[Code demo](notebooks/agent_demo.ipynb)** · **[Agent instructions](agent/README.md)** · **[Website setup](website/README.md)** · **[Desktop setup](docs/desktop-setup.md)**
 
 **Hosted demo:** [team25-ai-scheduling-assistant.streamlit.app](https://team25-ai-scheduling-assistant.streamlit.app) (free hosting sleeps when idle; open it a minute early)
