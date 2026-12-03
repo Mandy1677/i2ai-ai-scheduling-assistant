@@ -24,7 +24,7 @@ import streamlit as st  # noqa: E402
 
 from agent.calendar import TIME_FORMAT  # noqa: E402
 from agent.demos import FOOLED_MODELS, compare_guardrails, recorded_yes_in_thread  # noqa: E402
-from agent.display import (calendar_html, email_card, event_html, rows_table_html, run_header_html,  # noqa: E402
+from agent.display import (calendar_html, email_card, event_html, rows_table_html,  # noqa: E402
                            side_by_side, tools_table_html, trace_html)
 from agent.evaluate import load_dataset  # noqa: E402
 from agent.loop import SYSTEM_PROMPT, run_scenario  # noqa: E402
@@ -41,8 +41,14 @@ LIVE_RUNS_PER_VISITOR = 12
 LIVE_RUNS_PER_DAY = 200
 TIMEZONE = ZoneInfo("America/New_York")
 
-# Fill in before presenting: (name, GitHub username, one-sentence bio).
-TEAM: list[tuple[str, str, str]] = []
+# (name, GitHub username, one-sentence bio). Keep in sync with the README's Team table; an empty bio is omitted.
+TEAM: list[tuple[str, str, str]] = [
+    ("Jin Song", "Heartache-Doctor", "In charge of code architecture and code reviews."),
+    ("Mandi Niu", "Mandy1677", "Built the desktop app, the Python agent, the code demo notebook, and the demo website."),
+    ("Waniya Mustafa", "WaniyaMustafa", "Works on the remaining final-deliverable pieces."),
+    ("Sarah Lee", "sarahlflb", "Designs the project poster."),
+    ("Anav Batra", "anavbatra1", "Writes the problem statement and the research paper discussion."),
+]
 
 st.set_page_config(page_title="AI Scheduling Assistant · Agent demo", page_icon="📅", layout="wide")
 
@@ -421,7 +427,7 @@ with tab_about:
     st.subheader("Team 25")
     if TEAM:
         for name, user, bio in TEAM:
-            st.markdown(f"**{name}** · [@{user}](https://github.com/{user}): {bio}")
+            st.markdown(f"**{name}** · [@{user}](https://github.com/{user})" + (f": {bio}" if bio else ""))
     else:
         st.caption("Team members and bios are listed in the project README.")
     st.markdown(f"""

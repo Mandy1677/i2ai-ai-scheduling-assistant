@@ -3,7 +3,7 @@
 
 ## 1. Current focus and ownership
 
-**Current focus:** T001–T004 and T007–T016 are implemented and awaiting Windows verification. The core scheduling workflow is complete for Gmail; T005/T006 add the remaining inboxes, then T017/T018 cover Windows checks and packaging.
+**Current focus:** T001–T004 and T007–T016 are implemented and awaiting Windows verification. The core scheduling workflow is complete for Gmail; T005/T006 add the remaining inboxes, then T017/T018 cover Windows checks and packaging. Separately, M5 (T019–T022) is the hosted course demo website; T019–T021 are merged, and T022 is deployed and a live run was checked.
 
 This document tracks actionable work, dependencies, state, and evidence. [Plan](PLAN.md) owns milestone deliverables/completion conditions; [PRD](PRD.md) owns product requirements and the single sample; [Architecture](ARCHITECTURE.md) and [Design](DESIGN.md) own mechanisms and surfaces. Do not copy their full specifications into task descriptions.
 
@@ -75,6 +75,17 @@ Completion criteria: [PLAN M4](PLAN.md#m4-readiness-checks-packaging-and-configu
 | T017 | Run applicable local build, lint, and type checks; fix observed blocking failures and record results/limitations. | T001-T016 | PLAN M4; [verification limits](PRD.md#verification-limits) | Not started | Not run |
 | T018 | Package the Windows App and document actual installation, API/configuration locations, operation, and known limitations. | T017 | PLAN M4; [configuration location](ARCHITECTURE.md#configuration-location-contract) | Not started | Not run |
 
+### M5: Course demo website
+
+Completion criteria: [PLAN M5](PLAN.md#m5-course-demo-website). This track is separate from the App and uses synthetic data only.
+
+| ID | Task | Dependencies | Criteria reference | Status | Evidence |
+|---|---|---|---|---|---|
+| T019 | Python tool-using agent package: custom tools, skill folder, guardrails with an on/off switch, synthetic scenarios, simulated calendar, evaluation. | None | PLAN M5; [demo architecture](ARCHITECTURE.md#11-course-demo-website) | Awaiting verification | Merged in PRs #50 and #49. 2026-11-28, macOS, Python 3.13.5: `python3 -m unittest discover -s agent/tests -t .` ran 32 tests, 32 passed, using a scripted model with no network. Live `openai/gpt-4o-mini` evaluation results are saved in `agent/results/gpt-4o-mini.json`. |
+| T020 | Streamlit demo site: scenario picker and visitor-written email, guardrails switch, trace view, side-by-side comparison, live-run limits, key kept in server secrets. | T019 | PLAN M5; [PRD D01](PRD.md#d01-what-the-demo-shows) | Awaiting verification | Merged in PR #51. 2026-11-28, macOS: `python3 -m unittest website/test_app.py` ran 4 tests, 4 passed, with the model replaced by a stand-in. |
+| T021 | Recorded runs: traces from real model runs, replayed and labeled on the site when no live run is available. | T019, T020 | PLAN M5; [PRD D03](PRD.md#d03-availability) | Awaiting verification | `agent/results/traces-gpt-4o-mini.json` recorded from real `openai/gpt-4o-mini` runs; replay covered by the website test above. |
+| T022 | Deploy on Streamlit Community Cloud and check the public URL runs a scenario against a real model. | T020; external: Streamlit account, site-only `OPENROUTER_API_KEY` in Secrets | PLAN M5; [hosting and deployment](ARCHITECTURE.md#hosting-and-deployment) | Awaiting verification | 2026-11-28: deployed from `main` to https://team25-ai-scheduling-assistant.streamlit.app (Python 3.12). Checked in a browser: the page loads, all six tabs render with no errors, and a recorded run completes. After `OPENROUTER_API_KEY` was added to Secrets, a live `openai/gpt-4o-mini` run of the "short yes" scenario (guardrails on) redacted the sender, called `look_up_thread`, loaded two skills, created the 2026-12-08 09:00–09:50 appointment, and finished with no errors. |
+
 The single acceptance case is specified in [V01](PRD.md#v01-single-supplied-rescheduling-sample), not recreated as a dataset or a task assigning manual API/debug work. Record its observed result if actually exercised; otherwise keep that coverage unverified.
 
 ## 4. External dependencies and verification gaps
@@ -82,4 +93,5 @@ The single acceptance case is specified in [V01](PRD.md#v01-single-supplied-resc
 - Consult [PRD outstanding facts](PRD.md#8-outstanding-external-facts) for missing account/provider information, permissions, Windows compatibility, model selection, and contact mappings.
 - T006/T007/T016 cannot establish full account coverage while required accounts or actual provider support remain unresolved.
 - Local macOS builds, tests, and UI launches were run for T001–T004, including one live Gmail connection to a test account and one live OpenRouter analysis run on synthetic emails. One live write to a test Google Calendar was also run. No Windows build, package, or processing of real client email has been verified.
+- M5's deployment (T022) needs a Streamlit account and an OpenRouter key that only the team can create. Local checks of the website do not prove the hosted deployment works.
 - T001–T004 and T007–T013 are **Awaiting verification** (see their evidence). No task is **Verified complete**. Update states only when the corresponding work/evidence exists.

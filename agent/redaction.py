@@ -45,9 +45,6 @@ NOT_NAMES = {
     November December Session Re Fwd Please Great Okay Ok Sure Perfect""".split()
 }
 
-PLACEHOLDER = re.compile(r"\[[A-Z_]+(?:_\d+)?\]")
-
-
 @dataclass
 class RedactedText:
     ok: bool

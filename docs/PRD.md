@@ -146,8 +146,8 @@ The original team email proposed Jennifer / Thriveworks PR, Business Partners / 
 - Outbound email, negotiation, invitations, confirmations to recipients, autonomous acceptance/decline, or scheduling unconfirmed times.
 - Moving confirmed appointments based on priority or optimizing slots by displacing commitments.
 - Intake/forms, consent automation, clinical notes, diagnosis, treatment decisions, and general non-scheduling email triage.
-- Hosted website or browser-extension delivery, a required local LLM, RAG/vector database, mobile clients, or login autostart.
-- A new synthetic/annotated dataset, statistical benchmarking, and unmeasured accuracy or time-saving claims.
+- Hosted website or browser-extension delivery of the App, a required local LLM, RAG/vector database, mobile clients, or login autostart. The separate course demo website in [section 9](#9-course-demo-website-separate-from-the-app) does not deliver the App.
+- A new synthetic/annotated dataset for App acceptance, statistical benchmarking, and unmeasured accuracy or time-saving claims. The course demo's synthetic scenarios are demonstration data, not App acceptance evidence.
 
 ## 7. Acceptance scope and existing sample
 
@@ -184,3 +184,29 @@ Record the actual V01 result when checked. Do not infer 95% accuracy, recall, pr
 - Unspecified contact-category mappings and usability of the provisional all-day reminders.
 
 Record these as dependencies or limitations, not permission to fabricate success or silently reduce scope.
+
+## 9. Course demo website (separate from the App)
+
+The course's final deliverable needs an externally hosted website with agentic capabilities, running live during the presentation. This section covers that demo only. Sections 1-8 still define the App, and nothing here changes them. Rationale is in [ADR-009](DECISIONS.md#adr-009-agent-demo-and-hosted-demo-website-for-the-course-deliverable).
+
+### D01: What the demo shows
+
+- It runs the Python tool-using agent in `agent/`. At each step the model chooses among the custom tools and loads rules from the skill folder.
+- A visitor picks one of the preset synthetic scenarios and turns guardrails on or off, or writes their own synthetic email, which always runs with guardrails on.
+- The page shows the email, each tool call the model makes, skills loaded, guardrail blocks, and the resulting simulated calendar.
+- The page can show the same scenario with and without guardrails side by side.
+
+### D02: Data and safety
+
+- Synthetic scenarios and a simulated calendar only. No real mailbox, Google Calendar, client data, or the account addresses in section 3.
+- No visitor accounts. Visitor input is not stored. Visitors are asked to use made-up details only; their emails are redacted on the server before any model call, and the site says redaction can miss things.
+- The OpenRouter key stays on the server and never reaches the browser. The key has a low credit limit, and the server limits request rates.
+
+### D03: Availability
+
+- The live site is reachable at a public URL and runs the model live during the presentation.
+- If the live model is unavailable, the page can replay recorded runs. Recorded runs are always labeled as recorded, never presented as live.
+
+### Demo out of scope
+
+The App's Windows features, real account connections, persistence of visitor activity, and accuracy claims beyond what the agent's own evaluation actually measured.

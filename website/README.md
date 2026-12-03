@@ -63,5 +63,5 @@ python -m unittest website/test_app.py     # headless; the live AI is replaced b
 ```
 
 ## Before presenting
-- Fill in `TEAM` at the top of `app.py` with names, GitHub usernames and one-line bios. Until then, the About tab points to the README.
+- Keep `TEAM` at the top of `app.py` in sync with the README's Team table. Empty bios are left out of the About tab.
 - Run each tab once on the deployed site.

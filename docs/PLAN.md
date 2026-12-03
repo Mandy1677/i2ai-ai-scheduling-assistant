@@ -67,10 +67,26 @@ No dates, duration promises, team assignments, or handoff procedures are set. Co
 **Completion criteria:**
 
 - Run applicable project build, lint, and type checks and record actual commands/results; skipped checks remain marked not run.
-- Package the App and identify installer/artifact locations when they actually exist. Do not add website deployment or public publishing.
+- Package the App and identify installer/artifact locations when they actually exist. Do not deploy or publish the App itself. The course demo website is the separate M5.
 - Document where API/account/model settings are edited and the actual resolved runtime storage location. Never include credential values.
 - Describe startup, close-to-tray, explicit exit, opening the dedicated calendar, and failure recovery by referencing the owning documents.
 - Preserve the sole sample's acceptance limits without creating another email dataset, assigning a manual-debug procedure, or asserting unperformed API verification.
+
+### M5: Course demo website
+
+**Dependencies:** The `agent/` package. M5 does not depend on M1-M4, and they do not depend on it. The Streamlit Community Cloud account and the site's OpenRouter key are external dependencies.
+
+**Deliverable:** A hosted Streamlit site that runs the tool-using agent live on synthetic scenarios, with a labeled replay of recorded runs as the fallback.
+
+**Requirement references:** [PRD section 9](PRD.md#9-course-demo-website-separate-from-the-app), [demo architecture](ARCHITECTURE.md#11-course-demo-website), and [ADR-009](DECISIONS.md#adr-009-agent-demo-and-hosted-demo-website-for-the-course-deliverable).
+
+**Completion criteria:**
+
+- The page lets a visitor pick a preset scenario or write a synthetic email, switch guardrails for presets, and see tool calls, skills loaded, guardrail blocks, and the final simulated calendar, including a side-by-side comparison.
+- The server limits live runs, forces guardrails on for visitor input, and never sends the key to the browser.
+- The agent and website tests pass locally before merging to `main`.
+- The public URL runs at least one scenario against a real model, recorded with date and model. Recorded runs are labeled.
+- Local checks and live checks are recorded separately; a passing local run does not count as a working deployment.
 
 ## 3. Cross-milestone rules
 
@@ -82,4 +98,4 @@ No dates, duration promises, team assignments, or handoff procedures are set. Co
 
 ## 4. Current state
 
-The milestones are planned, not completed. No application code, package, live integration, or sample result is established by this documentation update. The initial implementation work is T001 in [Tasks](TASKS.md).
+The milestones are planned, not completed. No application code, package, live integration, or sample result is established by this documentation update. The initial implementation work is T001 in [Tasks](TASKS.md). M5 (the course demo website) is tracked as T019-T022.

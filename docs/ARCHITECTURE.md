@@ -5,7 +5,7 @@
 
 This accepted design implements the [PRD](PRD.md). It describes planned components, not existing application modules or verified integrations. Account addresses, contact hints, categories, and the sample belong to the PRD rather than being copied here.
 
-The packaged interface and background processing run on Monica's Windows computer. Email providers, Google Calendar, and OpenRouter are external services. No hosted application backend, public application API, or separate website is required.
+The packaged interface and background processing run on Monica's Windows computer. Email providers, Google Calendar, and OpenRouter are external services. The App requires no hosted application backend, public application API, or website. The course demo website in [section 11](#11-course-demo-website) is a separate component and does not change this.
 
 ## 2. Technology decisions
 
@@ -183,3 +183,33 @@ A temporary local OAuth callback receiver is permitted when required; it is not 
 [Plan](PLAN.md) and [Tasks](TASKS.md) govern implementation/progress. This document establishes no successful mailbox, model, calendar, persistence, or packaging verification. The sole sample and its limits are owned by [PRD acceptance scope](PRD.md#7-acceptance-scope-and-existing-sample).
 
 Do not add team assignments, manual API-debug procedures, copied credentials, or fictitious success records to the coding instructions. Evidence is recorded only after an actual check runs.
+
+## 11. Course demo website
+
+This section implements [PRD section 9](PRD.md#9-course-demo-website-separate-from-the-app). It is separate from the App: it shares no code, storage, or credentials with `src/`, and it never connects to a real mailbox or calendar.
+
+### Components
+
+| Component | Responsibility |
+|---|---|
+| `agent/` | Tool-using agent, skill folder, guardrails, synthetic scenarios, simulated calendar, evaluation. See `agent/README.md`. |
+| `website/app.py` | Streamlit site: scenario picker or visitor-written email, guardrails switch, step-by-step trace, side-by-side comparison, results, privacy, and About tabs. It imports `agent/` directly. |
+| `agent/results/` | Saved evaluation results and recorded traces from real model runs. The site replays them, labeled as recorded, when no key is set or the live limit is reached. |
+| `website/test_app.py` | Headless Streamlit tests with the model replaced by a stand-in. |
+
+### Flow
+
+```
+browser ──► Streamlit server (website/app.py) ──► agent run_scenario(...) ──► OpenRouter
+   ▲                    │
+   └── rendered trace ──┘   (OPENROUTER_API_KEY lives only in Streamlit's secrets)
+```
+
+Visitor-written emails are redacted on the Streamlit server before any model call and always run with guardrails on. Live runs are capped per visitor and per day (`LIVE_RUNS_PER_VISITOR`, `LIVE_RUNS_PER_DAY`); after that the site falls back to recorded runs. No visitor input is stored.
+
+### Hosting and deployment
+
+- **Host:** Streamlit Community Cloud, deploying `website/app.py` from `main` on Python 3.12. It redeploys automatically when `main` changes.
+- **Secrets:** `OPENROUTER_API_KEY` (a site-only key with a small credit limit) and optionally `OPENROUTER_MODEL` are set in the app's Secrets settings, never in the repository.
+- **Tests:** run locally before merging (`python3 -m unittest discover -s agent/tests -t .`, `python3 -m unittest website/test_app.py`). There is no CI workflow.
+- Free apps sleep when idle. Open the site a few minutes before presenting.

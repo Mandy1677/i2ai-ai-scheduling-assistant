@@ -30,6 +30,13 @@ def _calls(*calls):
     return complete
 
 
+def _app():
+    """The site with a local .streamlit/secrets.toml ignored, so only the environment decides the key."""
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.secrets["OPENROUTER_API_KEY"] = ""
+    return at
+
+
 def _radio(at, label):
     return next(r for r in at.radio if r.label == label)
 
@@ -48,12 +55,12 @@ class SiteTests(unittest.TestCase):
         self.env.stop()
 
     def test_every_tab_renders_without_errors(self):
-        at = AppTest.from_file(APP, default_timeout=30).run()
+        at = _app().run()
         self.assertFalse(at.exception)
         self.assertEqual(len(at.tabs), 6)
 
     def test_without_a_key_the_recorded_run_plays(self):
-        at = AppTest.from_file(APP, default_timeout=30).run()
+        at = _app().run()
         self.assertEqual(_radio(at, "Run with").options, ["Recorded run (instant, no AI call)"])
         with mock.patch("time.sleep"):
             _run_button(at).click().run()
@@ -65,7 +72,7 @@ class SiteTests(unittest.TestCase):
         fake = _calls(("add_follow_up", {"summary": "Asked to meet Thursday at 2 pm; needs a reply", "category": "patient"}),
                       ("finish", {"summary": "Added a follow-up."}))
         with mock.patch.object(model_module.OpenRouterModel, "complete", fake):
-            at = AppTest.from_file(APP, default_timeout=30).run()
+            at = _app().run()
             _radio(at, "Email").set_value("Write your own").run()
             self.assertFalse(any(t.label == "Guardrails on" for t in at.toggle))  # always on for visitors' emails
             self.assertTrue(_radio(at, "Run with").value.startswith("Live AI"))
@@ -77,7 +84,7 @@ class SiteTests(unittest.TestCase):
     def test_visitor_limit_stops_live_runs(self):
         os.environ["OPENROUTER_API_KEY"] = "test-key"
         with mock.patch.object(model_module.OpenRouterModel, "complete", _calls()) as _:
-            at = AppTest.from_file(APP, default_timeout=30).run()
+            at = _app().run()
             _radio(at, "Email").set_value("Write your own").run()
             at.session_state["live_runs"] = 12
             _run_button(at).click().run()
