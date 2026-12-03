@@ -10,3 +10,4 @@ __pycache__/
 *.pyc
 .streamlit/secrets.toml
 .claude/launch.json
+contacts.json

@@ -72,7 +72,7 @@ class FakeCalendarApi {
     return json({}, 400);
   };
 
-  /** Simulates Monica editing an event in Google Calendar. */
+  /** Simulates the clinician editing an event in Google Calendar. */
   editByUser(id: string): void {
     this.events.get(id)!.etag = `"user-${++this.seq}"`;
   }
@@ -172,7 +172,7 @@ describe('confirmed appointments (T012)', () => {
     assert.equal((await run()).created, 0);
   });
 
-  test('keeps an appointment Monica edited in Google Calendar', async () => {
+  test('keeps an appointment the clinician edited in Google Calendar', async () => {
     const { api, addItem, run, db } = setup();
     const itemId = addItem(baseAnalysis({ requestType: 'confirmed-appointment', timing: CONFIRMED_TIMING }));
     await run();
@@ -281,7 +281,7 @@ describe('rescheduling (T014)', () => {
     assert.equal(followUps(api).length, 1);
   });
 
-  test('an original Monica edited is not moved', async () => {
+  test('an original the clinician edited is not moved', async () => {
     const { api, addItem, run } = setup();
     addItem(baseAnalysis({ requestType: 'confirmed-appointment', timing: CONFIRMED_TIMING }), { thread: 't' });
     await run();
@@ -314,7 +314,7 @@ describe('conflicts (T015)', () => {
     addItem(
       baseAnalysis({
         requestType: 'confirmed-appointment',
-        category: 'pennwest',
+        category: 'university',
         summary: 'Guest lecture with [PERSON_1].',
         timing: at('2026-11-12T14:30', '2026-11-12T15:20'),
       }),
@@ -326,7 +326,7 @@ describe('conflicts (T015)', () => {
     const lecture = byStart['2026-11-12T14:30:00'];
     assert.ok(patient && lecture, 'both keep their agreed times');
     assert.match(patient.summary, /^Conflict · P1 Patient/);
-    assert.match(patient.description, /overlaps with\n- P5 PennWest University: Guest lecture with Sam\. \(2026-11-12 14:30–15:20\)/);
+    assert.match(patient.description, /overlaps with\n- P5 University: Guest lecture with Sam\. \(2026-11-12 14:30–15:20\)/);
     assert.match(lecture.summary, /^Conflict · P5/);
     assert.match(lecture.description, /- P1 Patient:/);
 
@@ -368,7 +368,7 @@ describe('conflicts (T015)', () => {
     assert.equal(appointments(api).filter((e) => e.body.summary.startsWith('Conflict')).length, 0);
   });
 
-  test('an appointment Monica edited is not re-marked', async () => {
+  test('an appointment the clinician edited is not re-marked', async () => {
     const { api, addItem, run } = setup();
     addItem(baseAnalysis({ requestType: 'confirmed-appointment', timing: CONFIRMED_TIMING }));
     await run();
@@ -465,8 +465,8 @@ describe('follow-ups (T013)', () => {
 describe('calendar helpers', () => {
   test('restores names locally and turns other placeholders into words', () => {
     assert.equal(
-      restoreText('[PERSON_1] and [THRIVEWORKS_PR_CONTACT] asked [CLINICIAN]; [EDUCATIONAL_SENDER] too.', { '[PERSON_1]': 'Sam' }),
-      'Sam and Jennifer (Thriveworks PR) asked you; educational sender too.',
+      restoreText('[PERSON_1] and [PR_CONTACT] asked [CLINICIAN]; [EDUCATIONAL_SENDER] too.', { '[PERSON_1]': 'Sam' }),
+      'Sam and public-relations contact asked you; educational sender too.',
     );
   });
 

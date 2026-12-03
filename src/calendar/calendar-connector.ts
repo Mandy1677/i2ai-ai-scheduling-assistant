@@ -15,7 +15,7 @@ import { CalendarClient } from './calendar-client';
 
 // T011: Google authorization for the dedicated calendar. The App asks only
 // for calendar.app.created, so it can manage calendars it creates and nothing
-// else in Monica's Google Calendar.
+// else in the clinician's Google Calendar.
 
 export const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created';
 const IDENTITY_SCOPES = ['openid', 'email'];

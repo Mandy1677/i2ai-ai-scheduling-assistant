@@ -4,7 +4,7 @@ import type { RedactedMessage } from './redaction';
 // contract"). Change PROMPT_VERSION whenever the wording or schema changes so
 // stored results can be traced to the prompt that produced them.
 
-export const PROMPT_VERSION = 'scheduling-analysis/v1';
+export const PROMPT_VERSION = 'scheduling-analysis/v2';
 
 export const REQUEST_TYPES = [
   'confirmed-appointment',
@@ -19,10 +19,10 @@ export const REQUEST_TYPES = [
 
 export const CATEGORIES = [
   'patient',
-  'thriveworks-pr',
+  'public-relations',
   'business-personal',
-  'interactive-foundation',
-  'pennwest',
+  'community-foundation',
+  'university',
 ] as const;
 
 const SYSTEM_PROMPT = `You analyze email for the scheduling assistant of a licensed clinical social worker, called [CLINICIAN].
@@ -34,10 +34,10 @@ Identifying details were replaced locally with placeholders such as [PERSON_1], 
 
 ## Categories (choose one, or null if the evidence does not support one)
 - "patient": a client of [CLINICIAN] arranging, confirming, moving, or missing therapy sessions. Patients come first.
-- "thriveworks-pr": Jennifer or the Thriveworks public-relations team (podcasts, interviews, media). Not every Thriveworks message is PR; patient matters stay "patient".
+- "public-relations": the public-relations team of [CLINICIAN]'s practice (podcasts, interviews, media). Not every message from the practice is PR; patient matters stay "patient".
 - "business-personal": business partners, colleagues, or personal contacts.
-- "interactive-foundation": the Interactivity / Interactive Foundation (discussion programs, facilitation).
-- "pennwest": PennWest University (teaching, guest lectures, academic duties). A .edu sender alone is NOT evidence of PennWest.
+- "community-foundation": the community foundation [CLINICIAN] works with (discussion programs, facilitation).
+- "university": the university where [CLINICIAN] teaches (teaching, guest lectures, academic duties). A .edu sender alone is NOT evidence of this category.
 Do not infer the category from the sender's domain alone. Use null when unsure.
 
 ## Request types

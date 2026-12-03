@@ -59,9 +59,9 @@ The original source attachments are not required to understand this record. No p
 
 **Status:** Accepted.
 
-**Decision:** Consolidate into one dedicated calendar under Monica's Google account, as specified in [F05](PRD.md#f05-dedicated-calendar-and-confirmed-appointments).
+**Decision:** Consolidate into one dedicated calendar under the clinician's Google account, as specified in [F05](PRD.md#f05-dedicated-calendar-and-confirmed-appointments).
 
-**Rationale:** Give Monica a single result view and keep App-managed entries distinguishable from other calendars.
+**Rationale:** Give the clinician a single result view and keep App-managed entries distinguishable from other calendars.
 
 **Alternatives considered:** Writing into an existing calendar, separate calendars per mailbox, or implementing another calendar UI.
 
@@ -73,7 +73,7 @@ The original source attachments are not required to understand this record. No p
 
 **Decision:** Apply [F06](PRD.md#f06-follow-up-and-rescheduling): unresolved requests become non-blocking all-day follow-ups, carry forward without duplicates, and preserve original appointments during unconfirmed rescheduling.
 
-**Rationale:** Monica should notice pending action from Google Calendar without rereading every inbox, while a request without agreement must not become a confirmed appointment.
+**Rationale:** The clinician should notice pending action from Google Calendar without rereading every inbox, while a request without agreement must not become a confirmed appointment.
 
 **Alternatives considered:** Omitting unresolved messages, inventing a timed appointment, a separate daily approval table, or adding email negotiation.
 
@@ -109,7 +109,7 @@ The original source attachments are not required to understand this record. No p
 
 **Decision:** For the course's final deliverable, add a demo track that is separate from the Windows App. It has two parts: the Python tool-using agent in `agent/`, and a Streamlit website in `website/` that runs that agent on synthetic scenarios and a simulated calendar. The site is hosted on Streamlit Community Cloud and deploys from `main`. When the live model is unavailable, the site replays recorded runs, labeled as recorded. Both parts live in this repository. [PRD section 9](PRD.md#9-course-demo-website-separate-from-the-app) owns the demo's requirements, and [Architecture section 11](ARCHITECTURE.md#11-course-demo-website) owns its structure.
 
-**Rationale:** The final deliverable requires an externally hosted app or website with agentic capabilities, and code that runs live during the presentation. Instructor feedback asked that the demo show the model choosing among the custom tools, the skill folder, and a comparison with and without guardrails, using synthetic emails only. The App is a fixed pipeline ([ADR-003](#adr-003-ai-classification-and-local-priority-sorting)) that runs on Monica's computer, so it cannot fill this role. Streamlit lets the site import `agent/` directly with no separate API, keeps the key on the server, and its free host deploys straight from GitHub.
+**Rationale:** The final deliverable requires an externally hosted app or website with agentic capabilities, and code that runs live during the presentation. Instructor feedback asked that the demo show the model choosing among the custom tools, the skill folder, and a comparison with and without guardrails, using synthetic emails only. The App is a fixed pipeline ([ADR-003](#adr-003-ai-classification-and-local-priority-sorting)) that runs on the clinician's computer, so it cannot fill this role. Streamlit lets the site import `agent/` directly with no separate API, keeps the key on the server, and its free host deploys straight from GitHub.
 
 **Alternatives considered:** A custom Python web service with a plain HTML page on Render, deployed by GitHub Actions, with a separate GitHub Pages replay site; dropped as more moving parts for the same result. A separate repository for the website. Hosting the App's own pipeline. A static-only site, which cannot keep the OpenRouter key secret or run the model live.
 

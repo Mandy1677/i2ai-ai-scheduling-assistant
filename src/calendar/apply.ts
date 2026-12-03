@@ -19,10 +19,10 @@ import type { CalendarClient, EventInput } from './calendar-client';
 // - An unconfirmed reschedule keeps the original appointment; its follow-up
 //   says which appointment is kept.
 // - A confirmed reschedule moves the original only when the conversation has
-//   exactly one App appointment it can be; otherwise, or when Monica edited
+//   exactly one App appointment it can be; otherwise, or when the clinician edited
 //   the original, it becomes an attention follow-up and nothing is changed.
 // - Overlapping appointments keep their agreed times and are marked with each
-//   other's priorities for Monica to resolve.
+//   other's priorities for the clinician to resolve.
 
 const CONFIRMED: RequestType[] = ['confirmed-appointment', 'confirmed-reschedule'];
 const FOLLOW_UP: RequestType[] = [
@@ -54,7 +54,7 @@ export interface ApplyResult {
   resolved: number;
   linkedDuplicates: number;
   keptManualEdits: number;
-  /** Email changes newly found to conflict with an entry Monica edited; each is reported once. */
+  /** Email changes newly found to conflict with an entry the clinician edited; each is reported once. */
   manualEditConflicts: number;
   removedExternally: number;
   rescheduled: number;
@@ -80,8 +80,8 @@ const PLACEHOLDER_WORDS: Record<string, string> = {
   '[CLINICIAN]': 'you',
   '[CLINICIAN_EMAIL]': 'your email',
   '[HEALTH_DETAIL]': 'another appointment',
-  '[THRIVEWORKS_PR_CONTACT]': 'Jennifer (Thriveworks PR)',
-  '[INTERACTIVE_FOUNDATION_CONTACT]': 'Interactive Foundation contact',
+  '[PR_CONTACT]': 'public-relations contact',
+  '[FOUNDATION_CONTACT]': 'community foundation contact',
   '[VIDEO_MEETING_LINK]': 'video link',
 };
 
@@ -346,7 +346,7 @@ export async function applyToCalendar(deps: ApplyDeps): Promise<ApplyResult> {
       const event = followUpEvent(item, address, date, [RESCHEDULE_ATTENTION]);
       await upsert(assoc, event, followUpFingerprint(event), 'follow-up', date);
     };
-    // An attention reminder from an earlier run stays until Monica removes it.
+    // An attention reminder from an earlier run stays until the clinician removes it.
     if (existing) {
       await attention(existing);
       return true;
@@ -386,7 +386,7 @@ export async function applyToCalendar(deps: ApplyDeps): Promise<ApplyResult> {
         return true;
       }
     }
-    // Several possible originals, or Monica changed it: do not guess.
+    // Several possible originals, or the clinician changed it: do not guess.
     await attention(null);
     result.rescheduleNeedsAttention++;
     return true;
@@ -421,7 +421,7 @@ export async function applyToCalendar(deps: ApplyDeps): Promise<ApplyResult> {
           result.removedExternally++;
           continue;
         }
-        if (current.etag !== entry.assoc.etag) continue; // Monica changed it; keep her version
+        if (current.etag !== entry.assoc.etag) continue; // the clinician changed it; keep her version
         const base = appointmentEvent(entry.item, deps.accountAddress(entry.item.accountId), connection.timeZone);
         const event = key ? withConflicts(base, overlaps.map((o) => o.item)) : base;
         const updated = await calendar.patchEvent(entry.assoc.calendarId, entry.assoc.eventId, {
@@ -477,7 +477,7 @@ export async function applyToCalendar(deps: ApplyDeps): Promise<ApplyResult> {
       return null;
     }
     if (existing.etag && current.etag !== existing.etag) {
-      // Monica changed this entry in Google Calendar; keep her version.
+      // The clinician changed this entry in Google Calendar; keep her version.
       result.keptManualEdits++;
       if (contentChanged && existing.flaggedFingerprint !== fingerprint) {
         save({ ...existing, flaggedFingerprint: fingerprint });

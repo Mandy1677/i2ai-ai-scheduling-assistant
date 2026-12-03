@@ -80,7 +80,7 @@ Use scheduling-only titles/descriptions. Confirmed entries retain their agreed t
 
 Reminders are free/transparent. Titles must distinguish them from confirmed appointments. A source-email link is provided only when supported by an actual source reference. Carry-forward, matching, and duplicate prevention belong to [Architecture](ARCHITECTURE.md#8-calendar-application-and-recovery).
 
-All-day reminders can crowd the date header. This is an accepted provisional presentation, not an assertion that a real device or Monica has validated its usability.
+All-day reminders can crowd the date header. This is an accepted provisional presentation, not an assertion that a real device or the clinician has validated its usability.
 
 ## 8. Visual defaults and accessibility
 

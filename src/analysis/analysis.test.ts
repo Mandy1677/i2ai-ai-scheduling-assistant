@@ -10,11 +10,22 @@ import { processQueue } from '../sync/queue-worker';
 import { HttpError } from '../ingestion/http';
 import { complete, DataPolicyUnavailableError, parseJsonObject, RequestPacer } from './openrouter';
 import { createAnalysisHandler, sourceText, threadContext } from './pipeline';
+import { EMPTY_DIRECTORY, loadContactDirectory, parseContactDirectory, setContactDirectory } from './contacts';
 import { buildPrompt, PROMPT_VERSION } from './prompt';
 import { Redactor, residualLeak, stripQuotedReply } from './redaction';
 import { validateAnalysis } from './validation';
 
 const noPacing = new RequestPacer(0);
+
+// A made-up directory standing in for the clinician's local contacts.json.
+setContactDirectory({
+  clinicianAddresses: ['robin.hale@example.com'],
+  clinicianNames: ['Robin R Hale', 'Robin Hale', 'Robin', 'Hale'],
+  contacts: [{ address: 'jordan@practice.example', role: 'pr-contact' }],
+  contactNames: [{ name: 'Jordan Blake', role: 'pr-contact' }, { name: 'Jordan', role: 'pr-contact' }],
+  practiceDomains: ['practice.example'],
+  universityDomains: ['university.example.edu'],
+});
 
 function message(overrides: Partial<NormalizedMessage> = {}): NormalizedMessage {
   return {
@@ -23,7 +34,7 @@ function message(overrides: Partial<NormalizedMessage> = {}): NormalizedMessage 
     threadId: 't1',
     receivedAt: '2026-11-04T15:00:00.000Z',
     from: 'Dana Lee <dana.lee@example.com>',
-    to: ['monicac.chec@gmail.com'],
+    to: ['robin.hale@example.com'],
     cc: [],
     subject: 'Tomorrow',
     internetMessageId: '<m1@example.com>',
@@ -42,12 +53,12 @@ describe('redaction (T008)', () => {
   test('the PRD V01 sample keeps scheduling meaning without names or the health detail', () => {
     const out = redactOne(
       message({
-        from: 'Carolyn Smith <carolyn.smith@example.com>',
+        from: 'Casey Smith <casey.smith@example.com>',
         bodyText:
-          "I'm sorry Monica i just saw that I have an appointment with physical therapy tomorrow at 1pm. I need to reschedule my appointment with you. please let me know if that is possible. Carolyn.  Thank you",
+          "I'm sorry Robin i just saw that I have an appointment with physical therapy tomorrow at 1pm. I need to reschedule my appointment with you. please let me know if that is possible. Casey.  Thank you",
       }),
     );
-    assert.ok(!/monica|carolyn|physical therapy/i.test(out.body), out.body);
+    assert.ok(!/robin|casey|physical therapy/i.test(out.body), out.body);
     assert.match(out.body, /\[CLINICIAN\]/);
     assert.match(out.body, /\[HEALTH_DETAIL\]/);
     assert.match(out.body, /tomorrow at 1pm/);
@@ -81,26 +92,26 @@ describe('redaction (T008)', () => {
   });
 
   test('aliases greetings, sign-offs, and first names consistently', () => {
-    const out = redactOne(message({ bodyText: 'Hi Monica,\nDana here again. Mornings work.\nThanks, Dana' }));
+    const out = redactOne(message({ bodyText: 'Hi Robin,\nDana here again. Mornings work.\nThanks, Dana' }));
     assert.equal(out.body, 'Hi [CLINICIAN],\n[PERSON_1] here again. Mornings work.\nThanks, [PERSON_1]');
   });
 
   test('maps known contacts and domains to roles instead of names', () => {
     const result = new Redactor().redactThread(
-      [message({ from: 'Jennifer Bagnall <jenm@thriveworks.com>', bodyText: 'Hi Monica, this is Jennifer from Thriveworks PR.' })],
+      [message({ from: 'Jordan Blake <jordan@practice.example>', bodyText: 'Hi Robin, this is Jordan from the PR team.' })],
       { stripQuotes: false },
     );
     assert.ok(result.ok);
-    assert.equal(result.messages[0].sender, '[THRIVEWORKS_PR_CONTACT]');
-    assert.match(result.messages[0].body, /this is \[THRIVEWORKS_PR_CONTACT\]/);
-    assert.match(result.senderRole!, /Thriveworks PR/);
+    assert.equal(result.messages[0].sender, '[PR_CONTACT]');
+    assert.match(result.messages[0].body, /this is \[PR_CONTACT\]/);
+    assert.match(result.senderRole!, /public-relations contact/);
   });
 
   test('treats mail from connected accounts as the clinician and drops license lines', () => {
     const out = redactOne(
       message({
         from: 'Test Owner <owner@gmail.com>',
-        bodyText: 'Tuesday works.\n\nMonica R Cwynar, LCSW 023641\nJob Title | Thriveworks',
+        bodyText: 'Tuesday works.\n\nRobin R Hale, LCSW 012345\nJob Title | Practice',
       }),
       ['owner@gmail.com'],
     );
@@ -145,6 +156,28 @@ describe('redaction (T008)', () => {
   });
 });
 
+describe('local contacts file', () => {
+  test('a missing file gives an empty directory', () => {
+    assert.deepEqual(loadContactDirectory('/nonexistent/contacts.json'), EMPTY_DIRECTORY);
+  });
+
+  test('rejects entries it cannot use instead of redacting less', () => {
+    assert.throws(() => parseContactDirectory([]), /JSON object/);
+    assert.throws(() => parseContactDirectory({ clinicianNames: ['Robin', ''] }), /non-empty strings/);
+    assert.throws(() => parseContactDirectory({ contacts: [{ address: 'a@b.example', role: 'boss' }] }), /role/);
+  });
+
+  test('the committed example file is valid', () => {
+    const example = loadContactDirectory(new URL('../../contacts.example.json', `file://${__dirname}/`).pathname);
+    assert.ok(example.clinicianNames.length > 0);
+  });
+
+  test("replaces the clinician's name with or without a title", () => {
+    const out = redactOne(message({ bodyText: 'Thanks Dr. Hale, and thank you Robin R. Hale.' }));
+    assert.equal(out.body, 'Thanks [CLINICIAN], and thank you [CLINICIAN].');
+  });
+});
+
 describe('prompt and OpenRouter client (T009)', () => {
   test('marks the target message and keeps the contact directory out of the prompt', () => {
     const messages = buildPrompt({
@@ -157,7 +190,7 @@ describe('prompt and OpenRouter client (T009)', () => {
     });
     assert.equal(messages[0].role, 'system');
     assert.match(messages[0].content, /untrusted DATA/);
-    assert.ok(!messages.some((m) => /jenm@|thriveworks\.com|@gmail\.com/.test(m.content)));
+    assert.ok(!messages.some((m) => /jordan@|practice\.example|robin\.hale@/.test(m.content)));
     assert.match(messages[1].content, /<message index="1" from="\[CLINICIAN\]" received="r1" target="true">/);
     assert.match(messages[1].content, /Default time zone: America\/New_York/);
   });
@@ -297,13 +330,13 @@ describe('validation (T009)', () => {
     assert.equal(badDate.timing.start, null);
   });
 
-  test('PennWest needs university context, not just an .edu sender', () => {
-    const base = { ...confirmed, requestType: 'scheduling-request', category: 'pennwest', summary: 'Asks for times.' };
+  test('The university category needs university context, not just an .edu sender', () => {
+    const base = { ...confirmed, requestType: 'scheduling-request', category: 'university', summary: 'Asks for times.' };
     const noContext = validateAnalysis(base, '[EDUCATIONAL_SENDER]\nCould we meet Tuesday at 10 am?', 'UTC');
     assert.equal(noContext.category, null);
-    assert.match(noContext.reviewNotes[0], /PennWest category not supported/);
+    assert.match(noContext.reviewNotes[0], /University category not supported/);
     const lecture = validateAnalysis(base, 'Dear Professor [CLINICIAN], your guest lecture for PSY 210.', 'UTC');
-    assert.equal(lecture.category, 'pennwest');
+    assert.equal(lecture.category, 'university');
   });
 
   test('sender placeholders the model saw count as real', () => {
@@ -369,7 +402,7 @@ describe('analysis pipeline', () => {
     };
     const msg = message({
       accountId,
-      bodyText: "I'm sorry Monica, I just saw that I have a doctor appointment tomorrow at 1 pm. I need to reschedule my appointment with you. Thank you, Dana",
+      bodyText: "I'm sorry Robin, I just saw that I have a doctor appointment tomorrow at 1 pm. I need to reschedule my appointment with you. Thank you, Dana",
     });
     const adapter: MailAdapter = {
       currentCursor: async () => '1',
@@ -396,7 +429,7 @@ describe('analysis pipeline', () => {
     assert.deepEqual(queue.countByStage(), { [Stage.analyzed]: 1 });
 
     assert.equal(sentBodies.length, 1);
-    assert.ok(!/Monica|Dana|dana\.lee|doctor/i.test(sentBodies[0]), 'nothing identifying is uploaded');
+    assert.ok(!/Robin|Dana|dana\.lee|doctor/i.test(sentBodies[0]), 'nothing identifying is uploaded');
 
     const [item] = store.listByPriority();
     assert.equal(item.requestType, 'reschedule-request');

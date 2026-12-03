@@ -3,13 +3,13 @@
 
 ## 1. Purpose and document ownership
 
-Build a Windows App for Monica Cwynar that reads scheduling communications across her email accounts and consolidates confirmed appointments and follow-up items into one dedicated Google Calendar. Monica views and adjusts the resulting schedule in Google Calendar.
+Build a Windows App for a licensed clinical social worker ("the clinician"; the client is not named in this repository) that reads scheduling communications across her email accounts and consolidates confirmed appointments and follow-up items into one dedicated Google Calendar. The clinician views and adjusts the resulting schedule in Google Calendar.
 
 This document owns product behavior, account information, priority definitions, and the acceptance sample. The six-document set must be usable without the original project PDF or client-reply text file. [Architecture](ARCHITECTURE.md) owns implementation boundaries and contracts; [Design](DESIGN.md) owns UI details; [Decisions](DECISIONS.md) records rationale; [Plan](PLAN.md) owns milestones; [Tasks](TASKS.md) records progress and evidence.
 
 ## 2. User, problem, and current baseline
 
-Monica is a licensed clinical social worker with patient-care, educational, organizational, and personal responsibilities. She reports spending approximately two hours daily reviewing email and coordinating scheduling. This is a reported background estimate, not a measured baseline or promised time saving.
+The clinician is a licensed clinical social worker with patient-care, educational, organizational, and personal responsibilities. She reports spending approximately two hours daily reviewing email and coordinating scheduling. This is a reported background estimate, not a measured baseline or promised time saving.
 
 Earlier project material described approximately eight email/calendar accounts. The actual reply supplies three account addresses and mentions two more to be supplied later. The counts have not been reconciled into a final inventory; do not invent accounts to reach eight.
 
@@ -21,33 +21,33 @@ Windows is confirmed; its exact version and hardware are unknown. A local langua
 
 ### Supplied accounts to connect
 
+The client supplied the actual addresses privately. They are not stored in this repository; the App reads the clinician's addresses and the known contacts from a local `contacts.json` (see `contacts.example.json`), never from code or docs.
+
 | Account | Known information | Unverified integration facts |
 |---|---|---|
-| cwynarmr2@upmc.edu | Monica's organizational account | Hosting service, permitted authentication, and organizational restrictions. The domain alone does not establish Microsoft or Google hosting. |
-| skippycwynar@comcast.net | Monica's Comcast account | Third-party access and available IMAP authentication. |
-| Monicac.chec@gmail.com | Monica's Gmail account | Google authorization and required permissions. |
+| Organizational account | The clinician's organizational account | Hosting service, permitted authentication, and organizational restrictions. The domain alone does not establish Microsoft or Google hosting. |
+| Comcast account | The clinician's personal Comcast account | Third-party access and available IMAP authentication. |
+| Gmail account | The clinician's personal Gmail account | Google authorization and required permissions. |
 
-Monica said two more accounts were on another computer and would be supplied later. Their addresses/providers remain unknown. All accounts in the final agreed inventory are required; partial integration is not full coverage. Supplied addresses are not credentials or proof of working access. Passwords from the source reply are intentionally excluded.
+The clinician said two more accounts were on another computer and would be supplied later. Their addresses/providers remain unknown. All accounts in the final agreed inventory are required; partial integration is not full coverage. Supplied addresses are not credentials or proof of working access. Passwords from the source reply are intentionally excluded.
 
-The earlier team request recorded a preference to defer access to Monica's Thriveworks work mailbox. Her professional signature listed monica.cwynar@thriveworks.com, but a signature is not a connection authorization or one of the three explicitly supplied account entries. Do not assume it is an additional authorized target or infer whether it is one of the two outstanding accounts; reconcile it when the final inventory and consent are available.
+The earlier team request recorded a preference to defer access to the clinician's work mailbox at her practice. Her professional signature listed a practice address, but a signature is not a connection authorization or one of the three explicitly supplied account entries. Do not assume it is an additional authorized target or infer whether it is one of the two outstanding accounts; reconcile it when the final inventory and consent are available.
 
 ### Supplied contacts and domain hints
 
-These are classification references, not additional accounts to connect:
+These are classification references, not additional accounts to connect. The actual names, addresses, and domains are kept in the local `contacts.json`:
 
 | Supplied reference | Supported interpretation |
 |---|---|
-| Jennifer Bagnall - jenm@thriveworks.com | Named Jennifer / Thriveworks PR reference. |
-| jes@interactivityfoundation.org | Interactive Foundation contact reference. |
-| jessica.friedrichs@gmail.com | Important contact; exact category not supplied. |
-| ysalib47@gmail.com | Important contact; exact category not supplied. |
-| azadeh.chec@gmail.com | Important contact; exact category not supplied. |
-| thriveworks.com | Client requested attention to anything from this domain. Patient communications still take patient priority; not every message is PR. |
-| pennwest.edu | PennWest University reference. |
-| carlow.edu | Important educational-domain reference; exact priority not assigned. |
-| Any .edu domain | Broad importance cue, not evidence that every educational sender is PennWest. |
+| A named public-relations contact at the practice | Public Relations reference. |
+| A community foundation contact | Community Foundation contact reference. |
+| Three other individual addresses | Important contacts; exact category not supplied. |
+| The practice's domain | Client requested attention to anything from this domain. Patient communications still take patient priority; not every message is PR. |
+| The university's domain | University reference. |
+| A second university's domain | Important educational-domain reference; exact priority not assigned. |
+| Any .edu domain | Broad importance cue, not evidence that every educational sender is the University category. |
 
-The original team email proposed Jennifer / Thriveworks PR, Business Partners / Personal, Interactive Foundation, PennWest, and an unassigned fifth position. Monica explicitly replied that patients are number one. The project owner subsequently confirmed the five-level order in F04. Do not preserve the earlier ordering or claim that all contact mappings were client-confirmed.
+The original team email proposed Public Relations, Business Partners / Personal, Community Foundation, University, and an unassigned fifth position. The clinician explicitly replied that patients are number one. The project owner subsequently confirmed the five-level order in F04. Do not preserve the earlier ordering or claim that all contact mappings were client-confirmed.
 
 ## 4. Core journey
 
@@ -83,17 +83,17 @@ The original team email proposed Jennifer / Thriveworks PR, Business Partners / 
 - Distinguish proposed times, time preferences, requests to reschedule, apologies after missed appointments, and confirmed appointments.
 - Confirmation requires sufficient communication, invitation, or thread evidence of an agreed date/time. An isolated yes, proposed slot, or incomplete thread is insufficient.
 - Do not invent dates, duration, time zone, agreement, or an existing-event match. Incomplete actionable items follow F06.
-- Resolve relative dates using original receipt context where available. A sender's other commitment is not automatically an appointment with Monica.
+- Resolve relative dates using original receipt context where available. A sender's other commitment is not automatically an appointment with the clinician.
 
 ### F04: Fixed priority ordering
 
 | Priority | Category |
 |---|---|
 | 1 - highest | Patient |
-| 2 | Jennifer / Thriveworks PR |
+| 2 | Public Relations (the practice's PR team) |
 | 3 | Business Partners / Personal |
-| 4 | Interactive Foundation |
-| 5 | PennWest University |
+| 4 | Community Foundation |
+| 5 | University (where the clinician teaches) |
 
 - AI supplies category and evidence-based urgency; local code maps the category to this fixed order and reorders work.
 - Priority takes precedence over urgency. Within a category, explicit scheduling urgency and nearer stated deadlines receive attention first, followed by receipt order. Do not infer clinical urgency from personal/medical disclosures.
@@ -102,7 +102,7 @@ The original team email proposed Jennifer / Thriveworks PR, Business Partners / 
 
 ### F05: Dedicated calendar and confirmed appointments
 
-- Create/reuse one dedicated calendar under Monica's Google account for all source mailboxes. Do not create a calendar per mailbox or run.
+- Create/reuse one dedicated calendar under the clinician's Google account for all source mailboxes. Do not create a calendar per mailbox or run.
 - **Open Google Calendar** opens this calendar in the default browser.
 - Automatically write confirmed appointments at agreed times, without an approval table or required mailbox rereading.
 - Require sufficient confirmed timing, including an end time or explicit duration; do not invent a default meeting length.
@@ -120,14 +120,14 @@ The original team email proposed Jennifer / Thriveworks PR, Business Partners / 
 
 ### F07: Conflicts and duplicate prevention
 
-- Preserve overlapping confirmed appointments at their original times; highlight their priorities and conflict for Monica to resolve.
+- Preserve overlapping confirmed appointments at their original times; highlight their priorities and conflict for the clinician to resolve.
 - Prevent duplicate entries across retries, restarts, history scans, and multiple sources for the same appointment.
 - Update linked events for genuine changes instead of creating an appointment for every reply.
-- Email deletion or read/unread changes do not establish cancellation. Ordinary replay/backfill must not undo Monica's manual calendar changes.
+- Email deletion or read/unread changes do not establish cancellation. Ordinary replay/backfill must not undo the clinician's manual calendar changes.
 
 ### F08: Privacy and data handling
 
-- Redact on Monica's computer before cloud analysis: replace identifying names/addresses with local aliases; remove credentials, unnecessary contact details, and unrelated clinical information.
+- Redact on the clinician's computer before cloud analysis: replace identifying names/addresses with local aliases; remove credentials, unnecessary contact details, and unrelated clinical information.
 - Preserve minimal scheduling meaning and role hints. Identity restoration and calendar linkage remain local.
 - Failed redaction stops upload and produces a local follow-up and actionable failure indication.
 - Persist only necessary settings, encrypted credentials, source identifiers, checkpoints, scheduling essentials, processing states, and calendar associations. Do not retain a second archive of full email bodies or put them in logs.
@@ -155,9 +155,9 @@ The original team email proposed Jennifer / Thriveworks PR, Business Partners / 
 
 Use one existing client-provided rescheduling example. This privacy-minimized rendering removes the sender's name and an unrelated health detail while retaining its scheduling meaning; it is not a new invented test email:
 
-> I'm sorry Monica, I just saw that I have another appointment tomorrow at 1 pm. I need to reschedule my appointment with you. Please let me know if that is possible.
+> I'm sorry [clinician's first name], I just saw that I have another appointment tomorrow at 1 pm. I need to reschedule my appointment with you. Please let me know if that is possible.
 
-The original described the sender's conflicting appointment as physical therapy. The essential distinction is that **tomorrow at 1 pm is the sender's other commitment, not a confirmed new appointment with Monica**. That unrelated health detail need not be uploaded.
+The original described the sender's conflicting appointment as physical therapy. The essential distinction is that **tomorrow at 1 pm is the sender's other commitment, not a confirmed new appointment with the clinician**. That unrelated health detail need not be uploaded.
 
 Expected results:
 

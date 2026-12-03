@@ -6,18 +6,18 @@ import type { Category } from '../analysis/validation';
 
 export const CATEGORY_RANK: Record<Category, number> = {
   patient: 1,
-  'thriveworks-pr': 2,
+  'public-relations': 2,
   'business-personal': 3,
-  'interactive-foundation': 4,
-  pennwest: 5,
+  'community-foundation': 4,
+  university: 5,
 };
 
 export const CATEGORY_LABELS: Record<Category, string> = {
   patient: 'Patient',
-  'thriveworks-pr': 'Jennifer / Thriveworks PR',
+  'public-relations': 'Public Relations',
   'business-personal': 'Business Partners / Personal',
-  'interactive-foundation': 'Interactive Foundation',
-  pennwest: 'PennWest University',
+  'community-foundation': 'Community Foundation',
+  university: 'University',
 };
 
 /** Unclassified items sort after every business priority; this is not a sixth priority. */

@@ -41,7 +41,7 @@ export interface SyncReport {
   failures: AppFailure[];
   /** Possible missed mail; these stay visible until the range is changed. */
   possibleGaps: AppFailure[];
-  /** Email changes that met an entry Monica edited; these stay until she opens the calendar. */
+  /** Email changes that met an entry the clinician edited; these stay until she opens the calendar. */
   editNotices: AppFailure[];
   discovered: number;
   processed: number;

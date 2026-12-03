@@ -111,6 +111,12 @@ const MIGRATIONS: string[] = [
   ALTER TABLE calendar_associations ADD COLUMN conflict_key TEXT;
   ALTER TABLE calendar_associations ADD COLUMN flagged_fingerprint TEXT;
   `,
+  // Categories were renamed to generic names. Only test databases predate this,
+  // so older values become unclassified rather than being listed here.
+  `
+  UPDATE scheduling_items SET category = NULL
+  WHERE category NOT IN ('patient', 'public-relations', 'business-personal', 'community-foundation', 'university');
+  `,
 ];
 
 export function migrate(db: DatabaseSync): void {
