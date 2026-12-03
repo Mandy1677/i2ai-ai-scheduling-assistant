@@ -21,7 +21,10 @@ An assistant that turns scheduling emails into confirmed appointments, follow-up
 | Mandi Niu | [@Mandy1677](https://github.com/Mandy1677) | Built the desktop app, the Python agent, the code demo notebook, and the demo website. |
 | Waniya Mustafa | [@WaniyaMustafa](https://github.com/WaniyaMustafa) | Collaborated on the problem statement and the research paper discussion. |
 | Sarah Lee | [@sarahlflb](https://github.com/sarahlflb) | Designs the project poster. |
-| Anav Batra | [@anavbatra1](https://github.com/anavbatra1) | Collaborated on the problem statement and the research paper discussion. |
+| Anav Batra* | [@anavbatra1](https://github.com/anavbatra1) | Collaborated on the problem statement and the research paper discussion. |
+
+*Anav's presentation demo video: https://github.com/user-attachments/assets/cb2338cd-32c2-42ae-bf71-c8c2fbb1237d
+
 
 ## Project scope
 
